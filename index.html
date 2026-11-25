@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>内装職人キャリアライフ Ver.2.8</title>
+<style>
+  :root {
+    --bg-app: #fff8e8;
+    --bg-card: #fffdf7;
+    --text-main: #2a2118;
+    --text-sub: #6b5a48;
+    --primary: #e08a00;
+    --primary-dark: #c47400;
+    --accent: #ffd23f;
+    --danger: #e2553d;
+    --success: #2f9e6b;
+    --board: #3d2f22;
+    --border: #e4d3b0;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Rounded Mplus 1c", -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, #5a4634 0%, transparent 40%),
+      radial-gradient(circle at 80% 90%, #3a2c20 0%, transparent 45%),
+      #2b2118;
+    color: var(--text-main);
+    display: flex; justify-content: center; min-height: 100vh;
+  }
+  #app {
+    width: 100%; max-width: 430px; min-height: 100vh;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.35), transparent 120px),
+      repeating-linear-gradient(
+        -18deg,
+        rgba(224, 138, 0, 0.05) 0 12px,
+        rgba(255, 210, 63, 0.04) 12px 24px
+      ),
+      var(--bg-app);
+    display: flex; flex-direction: column;
+    position: relative;
+    box-shadow: 0 0 0 3px #ffd23f, 0 0 0 8px #3d2f22, 0 18px 40px rgba(0,0,0,0.35);
+  }
+  .screen { display: none; flex-direction: column; flex: 1; padding: 14px; overflow-y: auto; }
+  .screen.active { display: flex; }
+
+  /* 共通ボタン・カード */
+  .card-box {
+    background: var(--bg-card); border-radius: 16px; padding: 14px;
+    box-shadow: 0 4px 0 #e4d3b0; margin-bottom: 12px;
+    border: 2px solid #f0dfb8;
+  }
+  .btn {
+    display: block; width: 100%; padding: 12px 14px; border: none; border-radius: 12px;
+    font-size: 14px; font-weight: 800; cursor: pointer; text-align: center;
+    transition: transform 0.1s, opacity 0.15s;
+    box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.15); }
+  .btn-primary { background: linear-gradient(180deg, #ffb020, var(--primary)); color: #fff; }
+  .btn-accent { background: linear-gradient(180deg, #ffe06a, #f0b400); color: #2a2118; }
+  .btn-success { background: linear-gradient(180deg, #45c988, var(--success)); color: #fff; }
+  .btn-danger { background: linear-gradient(180deg, #ff7a66, var(--danger)); color: #fff; }
+  .btn-outline { background: #fffdf7; color: var(--text-main); border: 2px solid #e4d3b0; box-shadow: none; }
+  .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 10px; }
+
+  /* タイトル・生い立ち診断 */
+  .title-hero {
+    text-align: center; padding: 28px 16px;
+    background:
+      linear-gradient(135deg, #ffd23f 0%, #e08a00 55%, #d4552a 100%);
+    color: #2a2118; border-radius: 20px; margin-bottom: 16px;
+    border: 3px solid #3d2f22;
+    box-shadow: 0 6px 0 #3d2f22;
+  }
+  .title-hero h1 { margin: 0 0 8px; font-size: 22px; letter-spacing: 0.5px; }
+  .title-hero p { margin: 0; font-size: 12px; opacity: 0.92; line-height: 1.5; font-weight: 700; }
+  .era-badge {
+    display: inline-block; background: #ffd23f; color: #2a2118;
+    font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 8px; margin-bottom: 6px;
+    border: 1.5px solid #3d2f22;
+  }
+  .choice-btn {
+    width: 100%; text-align: left; background: #fffdf7; border: 2px solid #e4d3b0;
+    border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; font-size: 13px;
+    color: var(--text-main); cursor: pointer; line-height: 1.4; font-weight: 600;
+    box-shadow: 0 3px 0 #f0dfb8;
+  }
+  .choice-btn:active { background: #fff3cc; border-color: var(--primary); transform: translateY(1px); }
+
+  /* トップ画面ヘッダー */
+  .top-header {
+    background: linear-gradient(180deg, #4a3828, #3d2f22);
+    color: #fff8e8; padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 4px solid #ffd23f;
+  }
+  .role-badge {
+    background: var(--accent); color: #2a2118; font-weight: 800;
+    font-size: 11px; padding: 3px 8px; border-radius: 8px; display: inline-block;
+    border: 1.5px solid #2a2118;
+  }
+  .header-meta { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .icon-btn {
+    background: rgba(255,210,63,0.18); border: 1.5px solid rgba(255,210,63,0.55); color: #fff8e8;
+    padding: 6px 9px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+
+  /* BGMコントロール（診断後に表示・画面下固定） */
+  #app.bgm-on .screen { padding-bottom: 62px; }
+  #app.bgm-on #screen-main { padding-bottom: 0; }
+  #app.bgm-on #screen-main > div:last-child { padding-bottom: 70px; }
+  .bgm-dock {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: linear-gradient(180deg, #4a3828, #3d2f22);
+    border-top: 3px solid #ffd23f;
+    padding: 8px 12px;
+    align-items: center;
+    gap: 10px;
+    color: #fff8e8;
+  }
+  .bgm-dock.visible { display: flex; }
+  .bgm-mute-btn {
+    flex-shrink: 0;
+    background: #ffd23f;
+    color: #2a2118;
+    border: 2px solid #2a2118;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    min-width: 64px;
+  }
+  .bgm-mute-btn.is-muted {
+    background: #6b5a48;
+    color: #fff8e8;
+    border-color: #2a2118;
+  }
+  .bgm-vol-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .bgm-vol-label {
+    font-size: 10px;
+    font-weight: 800;
+    opacity: 0.9;
+    display: flex;
+    justify-content: space-between;
+  }
+  .bgm-volume {
+    width: 100%;
+    accent-color: #ffd23f;
+    cursor: pointer;
+  }
+
+  /* タップ火花エフェクト */
+  #spark-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10000;
+    overflow: hidden;
+  }
+  .spark {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: sparkFly 0.48s cubic-bezier(0.15, 0.75, 0.35, 1) forwards;
+  }
+  .spark.spark-long {
+    width: 2px;
+    height: 10px;
+    margin: -5px 0 0 -1px;
+    border-radius: 2px;
+  }
+  @keyframes sparkFly {
+    0% {
+      transform: translate(0, 0) scale(1.15) rotate(var(--rot));
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--dx), var(--dy)) scale(0.15) rotate(var(--rot));
+      opacity: 0;
+    }
+  }
+
+  /* ステータスミニバー（現預金＆体力） */
+  .vital-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+  }
+  .vital-box {
+    background: #fffdf7; border-radius: 14px; padding: 8px 10px;
+    border: 2px solid #f0dfb8; box-shadow: 0 3px 0 #e4d3b0;
+  }
+  .vital-label { font-size: 11px; color: var(--text-sub); display: flex; justify-content: space-between; font-weight: 700; }
+  .vital-val { font-size: 16px; font-weight: 800; margin-top: 2px; color: #c47400; }
+  .hp-bar-bg {
+    width: 100%; height: 10px; background: #f0dfb8; border-radius: 8px; overflow: hidden; margin-top: 5px;
+    border: 1px solid #e4d3b0;
+  }
+  .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #45c988, #2f9e6b); transition: width 0.3s, background 0.3s; }
+
+  /* 資金繰り・給与インフォ（コンパクト） */
+  .finance-strip {
+    background: #fff3cc; border: 2px dashed #e08a00; border-radius: 10px;
+    padding: 7px 10px; font-size: 11px; color: #2a2118;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    font-weight: 700;
+  }
+
+  /* キャリアロードマップ（吹き出しは固定・キャラだけバウンド） */
+  .roadmap-wrapper {
+    position: relative;
+    margin-top: 28px;
+    margin-bottom: 12px;
+    z-index: 10;
+  }
+  .speech-bubble {
+    position: absolute;
+    top: -26px;
+    left: 14px;
+    z-index: 50;
+    background: #fffdf7;
+    color: #2a2118;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 14px;
+    border: 2.5px solid #3d2f22;
+    box-shadow: 0 3px 0 #3d2f22;
+    white-space: nowrap;
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* キャラと一緒に上下させない（固定） */
+    animation: none;
+    transform: none;
+  }
+  .speech-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 22px;
+    border-width: 8px 7px 0;
+    border-style: solid;
+    border-color: #3d2f22 transparent transparent transparent;
+  }
+  .speech-bubble::before {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 24px;
+    border-width: 6px 5px 0;
+    border-style: solid;
+    border-color: #fffdf7 transparent transparent transparent;
+    z-index: 1;
+  }
+
+  .roadmap-track {
+    background: linear-gradient(180deg, #5a4634, #3d2f22);
+    border: 3px solid #2a2118;
+    border-radius: 16px;
+    padding: 16px 10px 12px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    position: relative;
+    overflow: visible;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), 0 5px 0 #2a2118;
+  }
+  .tile {
+    height: 58px;
+    border-radius: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 800; position: relative;
+    border: 2.5px solid rgba(0,0,0,0.18);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12);
+  }
+  .tile-blue { background: linear-gradient(180deg, #6ec8ff, #2f8fd6); border-color: #1d6fa8; color: #083552; }
+  .tile-red { background: linear-gradient(180deg, #ff8d78, #e2553d); border-color: #b33a28; color: #4a120c; }
+  .tile-yellow { background: linear-gradient(180deg, #ffe56a, #f0b400); border-color: #c48e00; color: #5a4300; }
+  .tile-green { background: linear-gradient(180deg, #7adfad, #2f9e6b); border-color: #1f7a50; color: #0d3f28; }
+  .tile-purple { background: linear-gradient(180deg, #ffb56e, #e07a2f); border-color: #b35a18; color: #4a2808; }
+  .tile-step { font-size: 9px; opacity: 0.75; position: absolute; top: 2px; left: 4px; }
+
+  /* レゴ塊＋現場ヘルメットのミニ職人（左右対称・安全帽シルエット） */
+  .mini-worker {
+    display: flex; flex-direction: column; align-items: center;
+    animation: workerBounce 0.85s infinite alternate ease-in-out;
+    z-index: 20;
+    filter: drop-shadow(0 1px 0 rgba(0,0,0,0.2));
+  }
+  @keyframes workerBounce {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-3px); }
+  }
+  /* 黄色い安全ヘルメット：ドーム＋つば＋中央の稜線 */
+  .w-hat {
+    position: relative;
+    width: 28px;
+    height: 13px;
+    z-index: 3;
+  }
+  .w-hat-ridge {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 7px;
+    background: #ffe56a;
+    border: 1px solid #8a6a00;
+    border-radius: 2px 2px 0 0;
+    z-index: 2;
+  }
+  .w-hat-dome {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 2px;
+    height: 9px;
+    background: linear-gradient(180deg, #ffe66a 0%, #f0b400 100%);
+    border: 1.5px solid #8a6a00;
+    border-radius: 11px 11px 3px 3px;
+    z-index: 1;
+  }
+  .w-hat-brim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: #e09a00;
+    border: 1.5px solid #8a6a00;
+    border-radius: 2px;
+    z-index: 2;
+  }
+  .w-face {
+    width: 16px;
+    height: 12px;
+    background: #ffd2aa;
+    border-radius: 4px;
+    border: 1.5px solid #c47a45;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    margin-top: -1px;
+    position: relative;
+    z-index: 2;
+  }
+  /* 白目＋黒目を左右まったく同じ構造・整数pxにして非対称レンダリングを防ぐ */
+  .w-eyes {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    justify-content: center;
+  }
+  .w-eye {
+    width: 5px;
+    height: 5px;
+    background: #fff;
+    border: 1px solid #5a4030;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 5px;
+    box-sizing: border-box;
+  }
+  .w-pupil {
+    width: 2px;
+    height: 2px;
+    background: #2a2118;
+    border-radius: 50%;
+    flex: 0 0 2px;
+  }
+  .w-mouth {
+    width: 7px;
+    height: 3px;
+    border: 1.5px solid #c47a45;
+    border-top: none;
+    border-radius: 0 0 7px 7px;
+    box-sizing: border-box;
+  }
+  .w-torso-wrap {
+    display: flex; align-items: flex-start; gap: 1px; margin-top: 1px;
+  }
+  .w-arm {
+    width: 5px; height: 10px; background: #ffd2aa;
+    border: 1.5px solid #c47a45; border-radius: 2px; margin-top: 1px;
+  }
+  .w-body {
+    width: 14px; height: 12px;
+    background: linear-gradient(180deg, #4da3ff, #1f78d1);
+    border-radius: 3px; border: 1.5px solid #145a9e;
+    position: relative;
+  }
+  .w-body::after {
+    content: ""; position: absolute; top: 3px; left: 3px; right: 3px; height: 3px;
+    background: rgba(255,255,255,0.35); border-radius: 1px;
+  }
+  .w-legs {
+    display: flex; gap: 2px; margin-top: 1px;
+  }
+  .w-leg {
+    width: 6px; height: 6px; background: #3d2f22;
+    border: 1.5px solid #1f160f; border-radius: 1px 1px 2px 2px;
+  }
+
+  /* 行動カード */
+  .cards-area-title {
+    font-size: 12px; font-weight: 800; color: var(--text-sub); margin-bottom: 6px;
+    display: flex; justify-content: space-between;
+  }
+  .action-card {
+    background: #fffdf7; border: 2.5px solid #3d2f22; border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    transition: transform 0.1s, border-color 0.15s;
+    box-shadow: 0 4px 0 #3d2f22;
+  }
+  .action-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #3d2f22; background: #fff3cc; }
+  .step-badge {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(180deg, #ffd23f, #e08a00); color: #2a2118;
+    border: 2px solid #3d2f22;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .step-badge span:first-child { font-size: 9px; opacity: 0.85; font-weight: 800; }
+  .step-badge span:last-child { font-size: 16px; font-weight: 900; line-height: 1; }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title { font-size: 13px; font-weight: 800; color: var(--text-main); margin-bottom: 2px; }
+  .card-desc { font-size: 11px; color: var(--text-sub); margin-bottom: 4px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 7px;
+    border: 1.5px solid rgba(0,0,0,0.12);
+  }
+  .tag-dest-blue { background: #9ad6ff; color: #083552; }
+  .tag-dest-red { background: #ffb0a2; color: #4a120c; }
+  .tag-dest-yellow { background: #ffe56a; color: #5a4300; }
+  .tag-dest-green { background: #8fe0b8; color: #0d3f28; }
+  .tag-dest-purple { background: #ffc08a; color: #4a2808; }
+  .tag-reward { background: #fff3cc; color: #6b5a48; }
+
+  /* ステータス画面（明るいレーダーチャート＆パワプロ風バー） */
+  .radar-box {
+    background: #fffdf7;
+    border: 2.5px solid #3d2f22;
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 0 #3d2f22;
+  }
+  .sec-title {
+    font-size: 13px; font-weight: 800; color: #2a2118;
+    border-left: 5px solid #ffd23f; padding-left: 8px;
+    margin: 12px 0 8px;
+  }
+  .skill-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px dashed #e4d3b0; font-size: 12px;
+  }
+  .skill-name { width: 44%; font-weight: 700; color: #4a3828; }
+  .skill-bar-wrap { width: 38%; height: 10px; background: #f0dfb8; border-radius: 8px; overflow: hidden; border: 1px solid #e4d3b0; }
+  .skill-bar-fill { height: 100%; border-radius: 8px; }
+  .skill-rank { width: 15%; text-align: right; font-weight: 800; font-size: 11px; }
+  .locked-row { color: #a08a70; font-style: italic; }
+
+  /* モーダル・イベントログ */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(43,33,24,0.72);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-card {
+    background: #fffdf7; width: 100%; max-width: 390px; border-radius: 18px;
+    padding: 18px; max-height: 85vh; overflow-y: auto;
+    border: 3px solid #3d2f22; box-shadow: 0 8px 0 #3d2f22;
+  }
+  .modal-title { font-size: 17px; font-weight: 800; margin: 0 0 8px; color: #2a2118; }
+  .modal-text { font-size: 13px; line-height: 1.6; color: #4a3828; margin-bottom: 14px; }
+  .log-list {
+    font-size: 11px; color: #4a3828; background: #fff3cc;
+    border-radius: 10px; padding: 8px 10px; max-height: 82px; overflow-y: auto;
+    border: 2px solid #e4d3b0;
+  }
+  .log-item { margin-bottom: 3px; border-bottom: 1px dashed #e4d3b0; padding-bottom: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ① タイトル＆生い立ち診断画面 -->
+  <div id="screen-intro" class="screen active">
+    <div class="title-hero">
+      <h1>内装職人キャリアライフ</h1>
+      <p>見習い手元作業から始まり、職人・職長・施工管理・一人親方・法人経営者へ。<br>技術・人望・資金繰りのリアルを生き抜くキャリアシミュレーション</p>
+    </div>
+
+    <div id="intro-start-box" class="card-box">
+      <div style="font-size:14px;font-weight:800;margin-bottom:6px;">まずはあなたの生い立ちを教えてください</div>
+      <p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin-bottom:12px;">
+        幼少期から高校卒業までの10の質問に答えると、あなたの気質（可愛がられやすさ・職人気質・段取り力・野心）が決まります。
+      </p>
+      <button class="btn btn-primary" onclick="startDiagnosis()">生い立ち診断を始める（全10問）</button>
+      <button class="btn btn-outline" style="margin-top:8px;" onclick="openSaveModal('load')">セーブデータから再開する</button>
+    </div>
+
+    <div id="intro-quiz-box" class="card-box" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span id="quiz-era" class="era-badge">幼少期</span>
+        <span id="quiz-progress" style="font-size:12px;font-weight:700;color:var(--text-sub);">1 / 10</span>
+      </div>
+      <div id="quiz-question" style="font-size:14px;font-weight:800;margin-bottom:12px;line-height:1.45;"></div>
+      <div id="quiz-choices"></div>
+    </div>
+
+    <div id="intro-company-box" class="card-box" style="display:none;">
+      <div style="font-size:12px;font-weight:700;color:var(--primary);">診断結果</div>
+      <div id="diag-type-name" style="font-size:18px;font-weight:800;margin:2px 0 6px;"></div>
+      <p id="diag-type-desc" style="font-size:12px;color:#334155;line-height:1.5;background:#f8fafc;padding:8px;border-radius:8px;margin-bottom:12px;"></p>
+
+      <div style="font-size:14px;font-weight:800;margin-bottom:8px;">18歳・春：最初の就職先を選ぶ</div>
+      <div class="choice-btn" onclick="selectCompany('hard')">
+        <div style="font-weight:800;color:#b91c1c;">① 体育会系・町場内装工務店（急成長型）</div>
+        <div style="font-size:11px;color:#475569;margin-top:2px;">初任給19万／現場数が多く技術習得1.4倍。休みは少なく体力消耗が激しい。</div>
+      </div>
+      <div class="choice-btn" onclick="selectCompany('std')">
+        <div style="font-weight:800;color:#1d4ed8;">② 中堅の専門内装工事会社（バランス型）</div>
+        <div style="font-size:11px;color:#475569;margin-top:2px;">初任給20万／成長・体力負荷・昇給のバランスが良く、職長や施工管理も目指しやすい。</div>
+      </div>
+      <div class="choice-btn" onclick="selectCompany('white')">
+        <div style="font-weight:800;color:#047857;">③ 大手ハウスメーカー系施工会社（ホワイト・持続型）</div>
+        <div style="font-size:11px;color:#475569;margin-top:2px;">初任給21万／週休2日・安全管理徹底で体力が減りにくい。現場の成長スピードは穏やか（0.8倍）。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② メインゲーム画面（スリム化UI） -->
+  <div id="screen-main" class="screen" style="padding:0;">
+    <div class="top-header">
+      <div>
+        <span id="ui-role" class="role-badge">見習い（クロス手元）</span>
+        <div class="header-meta"><span id="ui-age">18歳 4月</span> ｜ <span id="ui-company">中堅内装</span></div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="showStatusScreen()">📊 能力詳細</button>
+        <button class="icon-btn" onclick="openSaveModal('save')">💾 保存</button>
+      </div>
+    </div>
+
+    <div style="padding:12px 14px; flex:1; display:flex; flex-direction:column;">
+      <!-- 現預金 & 体力 -->
+      <div class="vital-grid">
+        <div class="vital-box">
+          <div class="vital-label"><span>現預金（手元資金）</span></div>
+          <div class="vital-val" id="ui-cash">30万円</div>
+        </div>
+        <div class="vital-box">
+          <div class="vital-label"><span>体力</span><span id="ui-hp-text">100 / 100</span></div>
+          <div class="hp-bar-bg"><div id="ui-hp-bar" class="hp-bar-fill" style="width:100%;"></div></div>
+        </div>
+      </div>
+
+      <!-- 給与・資金繰り情報バー -->
+      <div class="finance-strip" id="ui-finance-strip">
+        <span>固定月給：20万円（生活費 -14万）</span>
+        <span>昇給査定：標準</span>
+      </div>
+
+      <!-- キャリアロードマップ（吹き出し最前面オーバーレイ） -->
+      <div class="roadmap-wrapper">
+        <div class="speech-bubble" id="ui-bubble">まずは養生と片付けから！頑張るぞ！</div>
+        <div class="roadmap-track" id="ui-roadmap"></div>
+      </div>
+
+      <!-- 行動カード選択 -->
+      <div class="cards-area-title">
+        <span>今月の行動カードを選択（1タップ進行）</span>
+        <span id="ui-turn-hint"></span>
+      </div>
+      <div id="ui-cards"></div>
+
+      <!-- 直近ログ -->
+      <div style="margin-top:auto;">
+        <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:4px;">直近の出来事</div>
+        <div class="log-list" id="ui-log"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ ステータス詳細画面（明るい5角形レーダー＆パワプロ風バー） -->
+  <div id="screen-status" class="screen">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <div style="font-size:16px;font-weight:800;">キャリア総合評価・工程スキル</div>
+      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="showMainScreen()">← 戻る</button>
+    </div>
+
+    <!-- 5角形レーダーチャート（白〜ライトグレー背景） -->
+    <div class="radar-box">
+      <div style="font-size:12px;font-weight:800;color:#334155;margin-bottom:4px;">5大キャリア指標バランス</div>
+      <canvas id="radarCanvas" width="280" height="230" style="max-width:100%;"></canvas>
+      <div style="font-size:11px;color:#64748b;">※現場工程・立場・処遇・裁量・体力の集合体から自動算出</div>
+    </div>
+
+    <!-- 経営・独立ステータス（独立後または詳細確認） -->
+    <div id="status-mgmt-extra" class="card-box" style="display:none;background:#fffbeb;border-color:#fde68a;"></div>
+
+    <!-- パワプロ風横棒バーチャート -->
+    <div class="card-box">
+      <div class="sec-title" style="margin-top:0;">現場作業工程スキル（抜擢・特訓で解放）</div>
+      <div id="status-craft-bars"></div>
+
+      <div class="sec-title">コミュニケーション・管理・経営スキル</div>
+      <div id="status-career-bars"></div>
+    </div>
+  </div>
+
+  <!-- BGM 音量・ミュート -->
+  <div id="bgm-dock" class="bgm-dock" aria-label="BGM設定">
+    <button type="button" id="bgm-mute-btn" class="bgm-mute-btn" onclick="toggleBgmMute()">消音</button>
+    <div class="bgm-vol-wrap">
+      <div class="bgm-vol-label">
+        <span>BGM音量</span>
+        <span id="bgm-vol-pct">35%</span>
+      </div>
+      <input id="bgm-volume" class="bgm-volume" type="range" min="0" max="100" value="35" oninput="setBgmVolume(this.value)" />
+      <div style="font-size:9px;opacity:0.85;margin-top:2px;">BGM・効果音：魔王魂</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- イベント＆キャリア分岐モーダル -->
+<div id="modal-event" class="modal-overlay">
+  <div class="modal-card">
+    <h3 class="modal-title" id="modal-title">イベント</h3>
+    <div class="modal-text" id="modal-body"></div>
+    <div id="modal-choices"></div>
+  </div>
+</div>
+
+<!-- セーブ＆ロードモーダル -->
+<div id="modal-save" class="modal-overlay">
+  <div class="modal-card">
+    <h3 class="modal-title" id="save-modal-title">セーブ＆ロード</h3>
+    <p style="font-size:11px;color:var(--text-sub);margin-bottom:10px;">ブラウザ内に進行状況を保存できます（最大3スロット）。</p>
+    <div id="save-slots"></div>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSaveModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- メインBGM：性格診断完了後に再生 -->
+<audio id="bgm" src="maou_game_village07.mp3" loop preload="auto"></audio>
+<!-- 選択SE（再生時にクローンして重ね打ち対応） -->
+<audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
+<div id="spark-layer" aria-hidden="true"></div>
+
+<script>
+// ==================== BGM / SE / タップエフェクト ====================
+const BGM_VOL_KEY = "naisou_bgm_vol";
+const BGM_MUTE_KEY = "naisou_bgm_mute";
+let bgmVolume = 0.35;
+let bgmMuted = false;
+let bgmPrefsLoaded = false;
+
+function loadBgmPrefs() {
+  if (bgmPrefsLoaded) return;
+  const savedVol = localStorage.getItem(BGM_VOL_KEY);
+  if (savedVol !== null) {
+    const n = Number(savedVol);
+    if (!Number.isNaN(n)) bgmVolume = Math.min(1, Math.max(0, n / 100));
+  }
+  bgmMuted = localStorage.getItem(BGM_MUTE_KEY) === "1";
+  bgmPrefsLoaded = true;
+}
+
+function applyBgmAudio() {
+  const bgm = document.getElementById("bgm");
+  if (!bgm) return;
+  bgm.volume = bgmMuted ? 0 : bgmVolume;
+}
+
+function syncBgmUi() {
+  const btn = document.getElementById("bgm-mute-btn");
+  const slider = document.getElementById("bgm-volume");
+  const pct = document.getElementById("bgm-vol-pct");
+  const volPct = Math.round(bgmVolume * 100);
+  if (slider) slider.value = String(volPct);
+  if (pct) pct.textContent = `${volPct}%`;
+  if (btn) {
+    const mutedNow = bgmMuted || bgmVolume === 0;
+    btn.textContent = mutedNow ? "解除" : "消音";
+    btn.classList.toggle("is-muted", mutedNow);
+  }
+}
+
+function showBgmDock() {
+  const dock = document.getElementById("bgm-dock");
+  const app = document.getElementById("app");
+  if (dock) dock.classList.add("visible");
+  if (app) app.classList.add("bgm-on");
+  syncBgmUi();
+}
+
+function hideBgmDock() {
+  const dock = document.getElementById("bgm-dock");
+  const app = document.getElementById("app");
+  if (dock) dock.classList.remove("visible");
+  if (app) app.classList.remove("bgm-on");
+}
+
+function startBgm() {
+  loadBgmPrefs();
+  applyBgmAudio();
+  showBgmDock();
+  const bgm = document.getElementById("bgm");
+  if (!bgm) return;
+  const playPromise = bgm.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {});
+  }
+}
+
+function stopBgm() {
+  const bgm = document.getElementById("bgm");
+  if (!bgm) return;
+  bgm.pause();
+  bgm.currentTime = 0;
+  hideBgmDock();
+}
+
+function setBgmVolume(val) {
+  loadBgmPrefs();
+  bgmVolume = Math.min(1, Math.max(0, Number(val) / 100));
+  localStorage.setItem(BGM_VOL_KEY, String(Math.round(bgmVolume * 100)));
+  if (bgmVolume > 0 && bgmMuted) {
+    bgmMuted = false;
+    localStorage.setItem(BGM_MUTE_KEY, "0");
+  }
+  applyBgmAudio();
+  syncBgmUi();
+}
+
+function toggleBgmMute() {
+  loadBgmPrefs();
+  bgmMuted = !bgmMuted;
+  localStorage.setItem(BGM_MUTE_KEY, bgmMuted ? "1" : "0");
+  applyBgmAudio();
+  syncBgmUi();
+}
+
+function playSelectSe() {
+  loadBgmPrefs();
+  if (bgmMuted) return;
+  const base = document.getElementById("se-select");
+  if (!base) return;
+  const se = base.cloneNode(true);
+  se.volume = Math.min(1, Math.max(0.08, bgmVolume * 0.85 + 0.12));
+  se.play().catch(() => {});
+  se.addEventListener("ended", () => se.remove());
+  setTimeout(() => se.remove(), 2000);
+}
+
+function spawnSparks(clientX, clientY) {
+  const layer = document.getElementById("spark-layer");
+  if (!layer) return;
+  const colors = ["#ffd23f", "#fff6c8", "#ff8a3d", "#ffe56a", "#ffffff"];
+  const count = 12;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("span");
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const dist = 26 + Math.random() * 42;
+    el.className = "spark" + (i % 3 === 0 ? " spark-long" : "");
+    el.style.left = `${clientX}px`;
+    el.style.top = `${clientY}px`;
+    el.style.background = colors[i % colors.length];
+    el.style.boxShadow = `0 0 6px ${colors[i % colors.length]}`;
+    el.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+    el.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+    el.style.setProperty("--rot", `${Math.floor(Math.random() * 180)}deg`);
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 520);
+  }
+}
+
+function playSelectFeedback(evt) {
+  playSelectSe();
+  if (!evt) return;
+  const x = evt.clientX;
+  const y = evt.clientY;
+  if (typeof x === "number" && typeof y === "number") {
+    spawnSparks(x, y);
+  }
+}
+
+function isSelectTarget(el) {
+  if (!el || !el.closest) return null;
+  return el.closest(".choice-btn, .action-card, #modal-choices .btn, #intro-company-box .choice-btn");
+}
+
+document.addEventListener("pointerdown", (evt) => {
+  if (evt.button != null && evt.button !== 0) return;
+  const target = isSelectTarget(evt.target);
+  if (!target) return;
+  playSelectFeedback(evt);
+}, { passive: true });
+
+// ==================== 1. 生い立ち性格診断データ（全10問・普遍的日常） ====================
+const QUIZ_DATA = [
+  {
+    era: "幼少期",
+    q: "自由な遊び時間、一番夢中になりやすかったのは？",
+    choices: [
+      { text: "ブロックや粘土など、自分の手で何かを納得いくまで作る遊び", stat: { craft: 2 } },
+      { text: "友達や近所の子と一緒に走り回ったり喋ったりする遊び", stat: { charm: 2 } },
+      { text: "遊びのルールを決めたり、攻略法を考えたりすること", stat: { plan: 2 } },
+      { text: "高い場所に登ったり、新しい遊びに真っ先に飛び込むこと", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "小学校低学年",
+    q: "学校で新しいこと（漢字練習や鍵盤ハーモニカなど）を教わった時は？",
+    choices: [
+      { text: "上手にできるまで、同じ練習を何度も何度も繰り返した", stat: { craft: 2 } },
+      { text: "得意な友達や先生に「どうやってやるの？」とすぐ聞いて真似た", stat: { charm: 2 } },
+      { text: "どうやったら一番早く合格できるかコツや順番を工夫した", stat: { plan: 2 } },
+      { text: "細かいことは気にせず、とりあえず勢いで本番に挑んだ", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "小学校高学年",
+    q: "クラスの係や当番決め。どうやって決まることが多かった？",
+    choices: [
+      { text: "みんなが嫌がる面倒な役割に「俺やるよ！」と手を挙げがち", stat: { bold: 2, charm: 1 } },
+      { text: "仲の良い友達と一緒になれるように空気を読んで合わせた", stat: { charm: 2 } },
+      { text: "一番効率よくサッと終わらせられそうな役割を選んだ", stat: { plan: 2 } },
+      { text: "目立たないけれどコツコツ作業する係を淡々とこなした", stat: { craft: 2 } }
+    ]
+  },
+  {
+    era: "小学校高学年",
+    q: "夏休みの宿題や課題はどう進めていた？",
+    choices: [
+      { text: "最初に計画を立てて、毎日少しずつコツコツ進めた", stat: { craft: 1, plan: 1 } },
+      { text: "ギリギリまで遊んで、最後に驚異の集中力と気合いで終わらせた", stat: { bold: 2 } },
+      { text: "親や友達に聞きながらワイワイ楽しそうに終わらせた", stat: { charm: 2 } },
+      { text: "得意な課題だけ徹底的にこだわって仕上げた", stat: { craft: 2 } }
+    ]
+  },
+  {
+    era: "中学校時代",
+    q: "放課後や休日の過ごし方で、一番近かったスタイルは？",
+    choices: [
+      { text: "好きな趣味や練習など、自分の世界に没頭して腕を磨く時間", stat: { craft: 2 } },
+      { text: "友達と集まって喋ったり遊んだりして盛り上がる時間", stat: { charm: 2 } },
+      { text: "予定を詰め込みすぎず、次の日に備えてマイペースに整える時間", stat: { plan: 2 } },
+      { text: "新しい場所へ出かけたり、思いつきで行動する時間", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "中学校時代",
+    q: "体育祭や文化祭など、クラス全員で動く行事で揉めた時は？",
+    choices: [
+      { text: "「まあまあ！」と間に入って場の空気を和ませた", stat: { charm: 2 } },
+      { text: "「こう分担すれば間に合う」と冷静に段取りを整理した", stat: { plan: 2 } },
+      { text: "口を出すより、自分の担当作業を倍速でこなして背中で見せた", stat: { craft: 2 } },
+      { text: "「やってみないと分からない！」と強引に前に進めた", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "中学校時代",
+    q: "お年玉や少しまとまったお小遣いを手に入れた時は？",
+    choices: [
+      { text: "友達と遊びに行ったり奢ったりしてパーッと使った", stat: { charm: 2 } },
+      { text: "自分が好きな趣味の道具やこだわりアイテムを買った", stat: { craft: 2 } },
+      { text: "将来のために使わずしっかり貯金箱に入れていた", stat: { plan: 1, bold: 1 } },
+      { text: "欲しいものが見つかった瞬間に迷わず全額使った", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "高校時代",
+    q: "新しい環境やクラス替え初日。どうやって馴染んでいった？",
+    choices: [
+      { text: "近くの席の人や先輩・後輩に自分から気さくに話しかけた", stat: { charm: 2 } },
+      { text: "周りの人の雰囲気やルールの流れを静かに観察して把握した", stat: { plan: 2 } },
+      { text: "無理に群れず、自分のやるべきことを淡々とこなして信頼を得た", stat: { craft: 2 } },
+      { text: "最初から冗談を言ったりして自分のペースに巻き込んだ", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "高校時代",
+    q: "理不尽なことで先生や大人に怒られた時、心の中でどう思った？",
+    choices: [
+      { text: "「次は絶対に完璧に見返してやる！」と闘志に火がついた", stat: { craft: 1, bold: 1 } },
+      { text: "「仕組みが悪いな、次はこう対策しよう」と冷静に分析した", stat: { plan: 2 } },
+      { text: "「気まずいな…後でフォローして空気を直そう」と気を使った", stat: { charm: 2 } },
+      { text: "「まあそういう時もあるか」とすぐに切り替えて忘れた", stat: { bold: 2 } }
+    ]
+  },
+  {
+    era: "高校卒業直前",
+    q: "これから社会に出るにあたり、一番胸にある想いは？",
+    choices: [
+      { text: "誰にも負けない「本物の腕」を身につけて一人前になりたい", stat: { craft: 2 } },
+      { text: "仲間や先輩に信頼され、現場を任される男になりたい", stat: { charm: 1, plan: 1 } },
+      { text: "いつか独立して自分の会社を持ち、デカい勝負がしたい", stat: { bold: 2 } },
+      { text: "無理なく安定して、自分のペースで長く働き続けたい", stat: { plan: 2 } }
+    ]
+  }
+];
+
+// ==================== 2. ゲーム状態管理 ====================
+let quizIndex = 0;
+let baseTraits = { charm: 0, craft: 0, plan: 0, bold: 0 };
+let initialTemplate = null; // 同キャラ再挑戦用スナップショット
+let state = null;
+
+function startDiagnosis() {
+  quizIndex = 0;
+  baseTraits = { charm: 0, craft: 0, plan: 0, bold: 0 };
+  document.getElementById("intro-start-box").style.display = "none";
+  document.getElementById("intro-quiz-box").style.display = "block";
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const item = QUIZ_DATA[quizIndex];
+  document.getElementById("quiz-era").textContent = item.era;
+  document.getElementById("quiz-progress").textContent = `${quizIndex + 1} / ${QUIZ_DATA.length}`;
+  document.getElementById("quiz-question").textContent = item.q;
+  const box = document.getElementById("quiz-choices");
+  box.innerHTML = "";
+  item.choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = c.text;
+    btn.onclick = () => {
+      for (const k in c.stat) baseTraits[k] += c.stat[k];
+      quizIndex++;
+      if (quizIndex < QUIZ_DATA.length) {
+        renderQuiz();
+      } else {
+        finishDiagnosis();
+      }
+    };
+    box.appendChild(btn);
+  });
+}
+
+function finishDiagnosis() {
+  document.getElementById("intro-quiz-box").style.display = "none";
+  document.getElementById("intro-company-box").style.display = "block";
+
+  const sorted = Object.entries(baseTraits).sort((a, b) => b[1] - a[1]);
+  const top = sorted[0][0];
+  let typeName = "", typeDesc = "";
+  if (top === "charm") {
+    typeName = "【愛され弟分タイプ】";
+    typeDesc = "人懐っこく先輩に可愛がられやすい気質。技術が未熟でも次の作業工程に抜擢されやすく、独立後の発注者コミュニケーションも得意。";
+  } else if (top === "craft") {
+    typeName = "【孤高の職人肌タイプ】";
+    typeDesc = "黙々と手を動かし技術を磨く求道者。作業熟練度の伸びが1.4倍と圧倒的だが、人付き合いや独立後の営業・折衝はやや苦手。";
+  } else if (top === "plan") {
+    typeName = "【冷静な参謀タイプ】";
+    typeDesc = "先読みと段取りが得意な堅実派。トラブル現場での被害回避に優れ、職長・施工管理・財務管理で真価を発揮する。";
+  } else {
+    typeName = "【野心家のチャレンジャー】";
+    typeDesc = "度胸と勝負勘に優れたチャレンジャー。ピンチ現場での逆転ボーナスが大きく、独立・法人化後に爆発力を発揮する。";
+  }
+  document.getElementById("diag-type-name").textContent = typeName;
+  document.getElementById("diag-type-desc").textContent = typeDesc;
+  startBgm();
+}
+
+function selectCompany(companyKey) {
+  const compMap = {
+    hard:  { name: "町場内装工務店", salary: 19, growth: 1.4, hpDrain: 1.35 },
+    std:   { name: "中堅専門内装",   salary: 20, growth: 1.0, hpDrain: 1.0 },
+    white: { name: "大手HM系施工会社", salary: 21, growth: 0.8, hpDrain: 0.65 }
+  };
+  const comp = compMap[companyKey];
+  const isSocial = baseTraits.charm >= baseTraits.craft;
+
+  initialTemplate = {
+    traits: { ...baseTraits },
+    companyKey,
+    comp
+  };
+
+  initGameFromTemplate(initialTemplate);
+}
+
+function initGameFromTemplate(tpl) {
+  const t = tpl.traits;
+  const comp = tpl.comp;
+  const commGrowthRate = t.charm >= 6 ? 1.35 : (t.craft >= 7 && t.charm <= 3 ? 0.6 : 1.0);
+
+  state = {
+    monthTotal: 0, // 0 = 18歳4月
+    age: 18,
+    month: 4,
+    role: "apprentice", // apprentice, craftsman, foreman, cm, solo, ceo
+    roleLabel: "見習い（クロス手元）",
+    companyName: comp.name,
+    growthMult: comp.growth,
+    hpDrainMult: comp.hpDrain,
+    traits: { ...t },
+    commGrowthRate,
+
+    // 基本バイタル
+    cash: 30,
+    hp: 100,
+    maxHp: 100,
+    baseSalary: comp.salary,
+    livingCost: 14,
+    evalScore: 10, // 昇給査定
+    affection: 15 + t.charm * 3, // 内部：親方からの可愛がられ度（抜擢率に作用）
+    stress: 0, // 内部：メンタル負荷
+
+    // 細粒度・現場作業スキル（0 = 未習得ロック, 1〜100 = 熟練度）
+    skills: {
+      temoto: 15,    // 手元作業（養生・片付け・糊付け）初期解放
+      putty: 0,      // パテ処理
+      flat: 0,       // 平場貼り
+      corner: 0,     // 入隅・出隅・開口部
+      ceiling: 0,    // 天井貼り・柄合わせ
+      multi: 0       // 他工種（ボード・床など多能工）
+    },
+
+    // コミュニケーション・管理・経営スキル
+    mgmt: {
+      comm: 10 + t.charm * 2, // 営業・発注者コミュ力（会社員時代はほぼ伸びない）
+      schedule: 0, // 段取り・工程力（職長以降本格化）
+      cost: 0,     // 原価管理・積算（施工管理以降本格化）
+      finance: 0,  // 財務・CF力（独立後に入金サイト可視化＆短縮）
+      org: 0       // 組織・採用育成力（法人経営者の社員上限解放）
+    },
+
+    // 独立・経営関連
+    receivables: [], // { amount, turnsLeft } 未入金の売掛金リスト
+    employees: 0,    // 雇用中の社員数
+    taxAdvisor: false,
+    careerAdaptPenalty: 0, // キャリアチェンジ直後の「慣れ期間（苦戦ターン数）」
+
+    // ロードマップ（1周12マス循環）
+    pos: 0,
+    tiles: generateTiles("employee"),
+    cards: [],
+    logs: ["18歳4月、内装業界へ入社！まずは養生・片付けの手元作業からスタート。"]
+  };
+
+  generateCards();
+  switchScreen("screen-main");
+  renderAll();
+}
+
+// ==================== 3. マップ＆行動カード生成 ====================
+function currentTileMode() {
+  if (!state) return "employee";
+  if (state.role === "ceo") return "ceo";
+  if (state.role === "solo") return "solo";
+  return "employee";
+}
+
+function generateTiles(mode) {
+  // mode: employee / solo / ceo
+  const arr = [];
+  for (let i = 0; i < 12; i++) {
+    if (i === 0) { arr.push({ type: "blue", label: "現場" }); continue; }
+    const r = Math.random();
+    if (mode === "ceo") {
+      // 法人経営者は赤マス比率が大幅に上昇
+      if (r < 0.45) arr.push({ type: "red", label: "勝負" });
+      else if (r < 0.70) arr.push({ type: "yellow", label: "交流" });
+      else if (r < 0.85) arr.push({ type: "green", label: "休息" });
+      else arr.push({ type: "purple", label: "特命" });
+    } else if (mode === "solo") {
+      if (r < 0.32) arr.push({ type: "red", label: "勝負" });
+      else if (r < 0.62) arr.push({ type: "yellow", label: "営業" });
+      else if (r < 0.82) arr.push({ type: "green", label: "休息" });
+      else arr.push({ type: "blue", label: "現場" });
+    } else {
+      if (r < 0.22) arr.push({ type: "red", label: "難現場" });
+      else if (r < 0.52) arr.push({ type: "yellow", label: "特訓" });
+      else if (r < 0.72) arr.push({ type: "green", label: "休日" });
+      else arr.push({ type: "blue", label: "現場" });
+    }
+  }
+  return arr;
+}
+
+// 全キャリア共通：盤面を組み替える（現在位置は維持）
+function reshuffleBoard(logText) {
+  state.tiles = generateTiles(currentTileMode());
+  if (logText) addLog(logText);
+}
+
+function pickRandomSteps(count, min, max) {
+  const pool = [];
+  for (let n = min; n <= max; n++) pool.push(n);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
+
+function generateCards() {
+  const isIndep = (state.role === "solo" || state.role === "ceo");
+  const isCM = (state.role === "cm");
+  const pool = [];
+  // 毎ターン 1〜5 から重複なしで3つ抽選（常に 1,2,3 固定にしない）
+  const stepChoices = pickRandomSteps(3, 1, 5);
+
+  for (let i = 0; i < 3; i++) {
+    const steps = stepChoices[i];
+    const destIdx = (state.pos + steps) % 12;
+    const destTile = state.tiles[destIdx];
+
+    if (!isIndep) {
+      // 会社員時代のカード（固定月給制なので「技能」「評価」「臨時手当」表記）
+      if (destTile.type === "red") {
+        pool.push({
+          steps, destTile,
+          title: isCM ? "突貫商業ビルの工程調整" : "高級ブランド店の突貫改修",
+          desc: "厳しい現場だが乗り切れば評価と経験値が大幅アップ！",
+          rewardText: "技能++ / 評価++ / 臨時手当+2万",
+          kind: "hard_work"
+        });
+      } else if (destTile.type === "yellow") {
+        const yOpt = Math.random();
+        if (yOpt < 0.45) {
+          pool.push({
+            steps, destTile,
+            title: "親方・先輩との飲み会＆飯",
+            desc: "可愛がられ度UP！次の作業工程を任せてもらうチャンス",
+            rewardText: "信頼++ / 抜擢率UP",
+            kind: "drink"
+          });
+        } else if (yOpt < 0.8) {
+          pool.push({
+            steps, destTile,
+            title: "居残り特訓＆他職種の手伝い",
+            desc: "基礎の反復練習と、他工種（ボード・床）の技術を盗む",
+            rewardText: "技能++ / 多能工チャンス",
+            kind: "train"
+          });
+        } else {
+          pool.push({
+            steps, destTile,
+            title: "元請け監督との打ち合わせ同行",
+            desc: "普段は伸びない発注者コミュ力・管理知識を先行習得！",
+            rewardText: "先行投資（折衝・管理+）",
+            kind: "advance"
+          });
+        }
+      } else if (destTile.type === "green") {
+        pool.push({
+          steps, destTile,
+          title: "しっかり休暇＆体のメンテナンス",
+          desc: "整体と休息で体力を回復し、長く働ける体を作る",
+          rewardText: "体力+30 / ストレス軽減",
+          kind: "rest"
+        });
+      } else {
+        pool.push({
+          steps, destTile,
+          title: isCM ? "定例工程会議と現場巡回" : "マンション原状回復の標準施工",
+          desc: "着実に経験値を積み上げ、評価を高める堅実な現場",
+          rewardText: "技能+ / 評価+",
+          kind: "normal_work"
+        });
+      }
+    } else {
+      // 独立後（一人親方・法人経営者：売上＋営業・財務・組織カード）
+      const scale = state.role === "ceo" ? (1 + state.employees * 0.65) : 1.0;
+      if (destTile.type === "red" || destTile.type === "purple") {
+        const rev = Math.round((55 + state.skills.flat * 0.5) * scale);
+        pool.push({
+          steps, destTile,
+          title: state.role === "ceo" ? "大型商業施設の内装一式請負" : "エンドユーザー直接のフル改装",
+          desc: "トラブルや資金ズレのリスクあり。成功すれば大利益！",
+          rewardText: `売上 +${rev}万（売掛） / 折衝+`,
+          rev, kind: "indep_big"
+        });
+      } else if (destTile.type === "yellow") {
+        const yType = Math.random();
+        if (yType < 0.4) {
+          pool.push({
+            steps, destTile,
+            title: "元請け開拓＆施主プレゼン営業",
+            desc: "発注者との信頼を築き、直接受注ルートを広げる",
+            rewardText: "発注者コミュ力++ / 財務+",
+            kind: "indep_sales"
+          });
+        } else if (yType < 0.75) {
+          pool.push({
+            steps, destTile,
+            title: "資金繰り見直し＆支払い条件交渉",
+            desc: "財務・CF力を高め、見えない入金サイトの短縮＆可視化を狙う",
+            rewardText: "財務・CF力++（サイト改善）",
+            kind: "indep_fin"
+          });
+        } else {
+          pool.push({
+            steps, destTile,
+            title: state.role === "ceo" ? "若手職人の採用面談・育成" : "多能工スキル磨き＆道具投資",
+            desc: state.role === "ceo" ? "組織力を高め、社員の雇用上限を解放する" : "1人で完結できる工程を増やし利益率を高める",
+            rewardText: state.role === "ceo" ? "組織・採用力++" : "技能++ / 財務+",
+            kind: "indep_org"
+          });
+        }
+      } else if (destTile.type === "green") {
+        pool.push({
+          steps, destTile,
+          title: "リフレッシュ休暇＆健康診断",
+          desc: "経営者・一人親方は体が資本。体力を回復する",
+          rewardText: "体力+28",
+          kind: "rest"
+        });
+      } else {
+        const rev = Math.round((34 + state.skills.flat * 0.3) * scale);
+        pool.push({
+          steps, destTile,
+          title: "馴染み工務店からの安定内装案件",
+          desc: "手堅く売上を積み上げる標準現場",
+          rewardText: `売上 +${rev}万（売掛） / 技能+`,
+          rev, kind: "indep_std"
+        });
+      }
+    }
+  }
+  state.cards = pool;
+}
+
+// ==================== 4. ターン進行・判定ロジック ====================
+function playCard(idx) {
+  const card = state.cards[idx];
+  const prevPos = state.pos;
+  state.pos = (state.pos + card.steps) % 12;
+  state.monthTotal++;
+  state.month++;
+  let yearTurned = false;
+  if (state.month > 12) {
+    state.month = 1;
+    state.age++;
+    yearTurned = true;
+  }
+  // 1周回ったタイミングでもたまに組み替え（年またぎと重複しないよう年またぎ以外）
+  const completedLap = !yearTurned && state.pos < prevPos;
+
+  let logMsg = `【${state.age}歳${state.month}月】${card.title}：`;
+  let bubbleMsg = "";
+
+  // 加齢による体力負荷係数（35歳以降じわじわ上昇、施工管理は現場肉体負荷が軽い）
+  const ageFactor = state.age >= 45 ? 1.45 : state.age >= 35 ? 1.2 : 1.0;
+  const roleHpFactor = (state.role === "cm") ? 0.55 : (state.role === "ceo" && state.employees >= 2) ? 0.65 : 1.0;
+  const baseHpLoss = Math.round(7 * state.hpDrainMult * ageFactor * roleHpFactor);
+
+  // キャリアチェンジ直後の「慣れ期間（苦戦）」判定
+  const isStruggling = state.careerAdaptPenalty > 0;
+  if (state.careerAdaptPenalty > 0) state.careerAdaptPenalty--;
+
+  // カード種別ごとの処理
+  if (card.kind === "rest") {
+    state.hp = Math.min(state.maxHp, state.hp + 28);
+    state.stress = Math.max(0, state.stress - 15);
+    logMsg += "しっかり休んで体力が回復した！";
+    bubbleMsg = "ふぅ、体が軽くなった！明日からまたやるぞ！";
+  } else if (card.kind === "drink") {
+    state.hp -= Math.round(baseHpLoss * 0.8);
+    state.cash -= 1;
+    const gain = Math.round((8 + state.traits.charm * 1.5));
+    state.affection += gain;
+    logMsg += `親方と語り合い信頼度+${gain}！`;
+    bubbleMsg = "「お前、見どころあるな！」と親方に奢ってもらった！";
+    tryPromoteCraftSkill(true);
+  } else if (card.kind === "train") {
+    state.hp -= baseHpLoss;
+    gainCraftExp(12);
+    if (Math.random() < 0.35) {
+      state.skills.multi = Math.min(100, state.skills.multi + 15);
+      logMsg += "他職種の技を見て多能工スキルが伸びた！";
+      bubbleMsg = "ボード貼りのコツも少し掴めてきたぞ！";
+    } else {
+      logMsg += "基礎練習で作業精度がアップ！";
+      bubbleMsg = "カッターの刃の入れ方がスムーズになってきた！";
+    }
+    tryPromoteCraftSkill(false);
+  } else if (card.kind === "advance") {
+    state.hp -= baseHpLoss;
+    state.mgmt.comm = Math.min(100, state.mgmt.comm + Math.round(6 * state.commGrowthRate));
+    state.mgmt.schedule = Math.min(100, state.mgmt.schedule + 7);
+    state.mgmt.cost = Math.min(100, state.mgmt.cost + 5);
+    logMsg += "普段は学べない折衝・管理の知識を先行習得！";
+    bubbleMsg = "なるほど、見積もりと段取りってこう組むのか…！";
+  } else if (card.kind === "normal_work") {
+    state.hp -= baseHpLoss;
+    gainCraftExp(9);
+    state.evalScore += 4;
+    if (state.role === "foreman") state.mgmt.schedule = Math.min(100, state.mgmt.schedule + 7);
+    if (state.role === "cm") state.mgmt.cost = Math.min(100, state.mgmt.cost + 8);
+    logMsg += "丁寧に仕上げて評価と経験値を獲得。";
+    bubbleMsg = "よし、今日もクレームゼロで綺麗に納まった！";
+    tryPromoteCraftSkill(false);
+  } else if (card.kind === "hard_work") {
+    state.hp -= Math.round(baseHpLoss * 1.45);
+    const troubleChance = isStruggling ? 0.65 : Math.max(0.2, 0.55 - (state.traits.plan * 0.03) - (state.skills.flat * 0.002));
+    const roll = Math.random();
+    if (roll < troubleChance) {
+      state.hp -= 10;
+      state.stress += 12;
+      gainCraftExp(10);
+      logMsg += "他職種と工程が被り大苦戦！なんとか乗り切ったが消耗…。";
+      bubbleMsg = "うわっ、材料が足りない！急いで段取りし直しだ…！";
+    } else if (roll > 0.88) {
+      gainCraftExp(22);
+      state.evalScore += 12;
+      state.affection += 10;
+      state.cash += 3;
+      logMsg += "【奇跡の逆転！】神業の仕上げで所長から絶賛＆特別報奨+3万！";
+      bubbleMsg = "「お前の腕は本物だな！」と現場監督に褒められた！";
+      tryPromoteCraftSkill(true);
+    } else {
+      gainCraftExp(15);
+      state.evalScore += 8;
+      state.cash += 2;
+      logMsg += "タフな現場を無傷で完遂！臨時手当+2万＆高評価！";
+      bubbleMsg = "キツかったけどやり切った！臨時手当もゲット！";
+      tryPromoteCraftSkill(false);
+    }
+  } else if (card.kind.startsWith("indep_")) {
+    // 独立後の処理
+    state.hp -= baseHpLoss;
+    if (card.kind === "indep_sales") {
+      const cGain = Math.round(10 * state.commGrowthRate);
+      state.mgmt.comm = Math.min(100, state.mgmt.comm + cGain);
+      state.mgmt.finance = Math.min(100, state.mgmt.finance + 4);
+      logMsg += `発注者への提案が刺さり折衝力+${cGain}！`;
+      bubbleMsg = "「次も直接お願いしたい」と言ってもらえた！";
+    } else if (card.kind === "indep_fin") {
+      state.mgmt.finance = Math.min(100, state.mgmt.finance + 13);
+      logMsg += "資金繰り表と支払い条件を見直し、財務・CF力が大幅UP！";
+      bubbleMsg = "入金サイトのズレを把握すれば怖くないぞ！";
+    } else if (card.kind === "indep_org") {
+      if (state.role === "ceo") {
+        state.mgmt.org = Math.min(100, state.mgmt.org + 13);
+        logMsg += "採用・育成体制を整え、組織力がアップ！";
+        bubbleMsg = "良い職人が育てば、もっと大きな現場が受けられる！";
+      } else {
+        gainCraftExp(14);
+        state.mgmt.finance = Math.min(100, state.mgmt.finance + 5);
+        logMsg += "一人でこなせる工程を広げ、利益率が向上！";
+        bubbleMsg = "ボードからクロスまで一人で完結できれば丸々利益だ！";
+      }
+    } else {
+      // indep_std / indep_big
+      let rev = card.rev || 35;
+      // 慣れ期間（苦戦）やコミュ力不足のペナルティ
+      if (isStruggling) rev = Math.round(rev * 0.7);
+      if (state.mgmt.comm < 30) rev = Math.round(rev * 0.85);
+
+      if (card.kind === "indep_big") {
+        const risk = isStruggling ? 0.6 : Math.max(0.22, 0.5 - state.mgmt.comm * 0.003);
+        if (Math.random() < risk) {
+          rev = Math.round(rev * 0.55);
+          state.stress += 12;
+          logMsg += `仕様変更と追加手直しで利益半減…売掛+${rev}万。`;
+          bubbleMsg = "しまった、見積もりに手直し分を入れてなかった…！";
+        } else {
+          rev = Math.round(rev * 1.25);
+          state.mgmt.comm = Math.min(100, state.mgmt.comm + Math.round(6 * state.commGrowthRate));
+          logMsg += `大型案件をバッチリ納め、大利益の売掛+${rev}万！`;
+          bubbleMsg = "よしっ！直接請負は利益率が全然違うぞ！";
+        }
+      } else {
+        logMsg += `堅実に完工し、売掛+${rev}万を計上。`;
+        bubbleMsg = "着実に売上を積み上げていこう！";
+      }
+      // 見えない入金サイトギミック：財務力が低いと入金まで3〜4ヶ月かかる！
+      const siteMonths = state.mgmt.finance >= 65 ? 1 : state.mgmt.finance >= 35 ? 2 : (Math.random() < 0.5 ? 3 : 4);
+      state.receivables.push({ amount: rev, turnsLeft: siteMonths });
+    }
+  }
+
+  // ==================== 毎月の収支決済 ====================
+  if (state.role !== "solo" && state.role !== "ceo") {
+    // 会社員：固定月給 - 生活費
+    const net = state.baseSalary - state.livingCost;
+    state.cash += net;
+    // 評価が貯まると昇給
+    if (state.evalScore >= 45) {
+      state.baseSalary += 2;
+      state.evalScore = 10;
+      logMsg += `【昇給！】月給が${state.baseSalary}万円にアップ！`;
+    }
+  } else {
+    // 独立後：売掛金の回収処理 ＋ 毎月の固定費（生活費＋社員人件費＋材料費）
+    let collected = 0;
+    state.receivables.forEach(r => r.turnsLeft--);
+    state.receivables = state.receivables.filter(r => {
+      if (r.turnsLeft <= 0) {
+        collected += r.amount;
+        return false;
+      }
+      return true;
+    });
+    if (collected > 0) {
+      state.cash += collected;
+      logMsg += `【入金】過去の売掛金 +${collected}万円が着金！`;
+    }
+    const empCost = state.role === "ceo" ? (state.employees * 28) : 0;
+    const materialAndFixed = state.livingCost + (state.role === "ceo" ? 12 + state.employees * 8 : 6);
+    const totalOut = empCost + materialAndFixed;
+    state.cash -= totalOut;
+  }
+
+  // 状態更新＆ゲームオーバー判定
+  addLog(logMsg);
+  document.getElementById("ui-bubble").textContent = bubbleMsg;
+
+  // 盤面は固定せず、年またぎ or 1周ごとに組み替える（会社員／一人親方／法人共通）
+  if (yearTurned) {
+    reshuffleBoard("【盤面更新】新年の現場配置が変わり、キャリアロードマップが組み替わった！");
+  } else if (completedLap) {
+    reshuffleBoard("【盤面更新】現場の流れが変わり、キャリアロードマップが組み替わった！");
+  }
+
+  if (checkGameOver()) return;
+
+  // キャリア分岐イベント（節目で発生）
+  if (checkCareerMilestone()) {
+    renderAll();
+    return;
+  }
+
+  generateCards();
+  renderAll();
+}
+
+// 現場作業経験値の加算＆ランダム抜擢ロジック
+function gainCraftExp(amount) {
+  const mult = state.growthMult * (state.traits.craft >= 6 ? 1.35 : 1.0);
+  const val = Math.round(amount * mult);
+  const s = state.skills;
+  if (s.ceiling > 0) s.ceiling = Math.min(100, s.ceiling + val);
+  else if (s.corner > 0) s.corner = Math.min(100, s.corner + val);
+  else if (s.flat > 0) s.flat = Math.min(100, s.flat + val);
+  else if (s.putty > 0) s.putty = Math.min(100, s.putty + val);
+  else s.temoto = Math.min(100, s.temoto + val);
+}
+
+function tryPromoteCraftSkill(bonusChance) {
+  const s = state.skills;
+  // 可愛がられ度（信頼）が高いと、技術が未熟でもランダム抜擢される！
+  const chance = (bonusChance ? 0.32 : 0.14) + (state.affection * 0.004);
+  if (Math.random() > chance) return;
+
+  if (s.putty === 0 && s.temoto >= 25) {
+    s.putty = 12;
+    addLog("【抜擢！】親方に「お前、パテ打ちやってみろ」と下地処理を任された！");
+  } else if (s.flat === 0 && s.putty >= 25) {
+    s.flat = 12;
+    if (state.role === "apprentice") {
+      state.role = "craftsman";
+      state.roleLabel = "一人前クロス職人";
+      state.baseSalary += 3;
+    }
+    addLog("【抜擢！】ついに壁の「平場貼り」を任され、一人前の職人として認められた！");
+  } else if (s.corner === 0 && s.flat >= 30) {
+    s.corner = 12;
+    addLog("【抜擢！】難しい「入隅・出隅・窓周り」の仕上げを任されるようになった！");
+  } else if (s.ceiling === 0 && s.corner >= 30) {
+    s.ceiling = 12;
+    addLog("【免許皆伝！】最高難度の「天井貼り・柄合わせ」を習得した！");
+  }
+}
+
+// ==================== 5. キャリア分岐（4経路＋一人親方/経営者分離） ====================
+function checkCareerMilestone() {
+  // 21歳（36ヶ月目）：職長化 or 職能深化
+  if (state.monthTotal === 36 && (state.role === "apprentice" || state.role === "craftsman")) {
+    showEventModal(
+      "キャリアの節目（21歳）：現場リーダーへの打診",
+      "会社から「そろそろ後輩をまとめて現場を仕切る『職長』をやってみないか？」と声がかかった。どうする？",
+      [
+        {
+          label: "職長になる（段取り・工程管理が解放／月給+4万）",
+          action: () => {
+            state.role = "foreman";
+            state.roleLabel = "職長（現場リーダー）";
+            state.baseSalary += 4;
+            state.mgmt.schedule = Math.max(15, state.mgmt.schedule + 10);
+            state.careerAdaptPenalty = state.mgmt.schedule >= 20 ? 1 : 3;
+            addLog("【昇格】職長に就任！最初は段取りに苦戦するが、新たな視点が開けた。");
+          }
+        },
+        {
+          label: "一匹狼の職人として腕を磨き続ける（技能成長UP）",
+          action: () => {
+            state.growthMult += 0.2;
+            addLog("【選択】管理職にはならず、純粋な職人として技術を極める道を選んだ。");
+          }
+        }
+      ]
+    );
+    return true;
+  }
+
+  // 25歳（84ヶ月目）：施工管理へ職能間移動 or 一人親方として独立 or 現状維持
+  if (state.monthTotal === 84) {
+    showEventModal(
+      "キャリアの大きな岐路（25歳）：次のステージへ",
+      "現場経験も積み、周りから一目置かれる存在になった。今後のキャリアをどう描く？",
+      [
+        {
+          label: "【施工管理】へ職能間移動する（体力負荷大幅減・原価管理解放・月給32万）",
+          action: () => {
+            state.role = "cm";
+            state.roleLabel = "施工管理（現場監督）";
+            state.baseSalary = 32;
+            state.mgmt.cost = Math.max(15, state.mgmt.cost + 10);
+            state.careerAdaptPenalty = state.mgmt.cost >= 20 ? 1 : 4;
+            addLog("【転向】施工管理へ職能間移動！体力負担が減り、原価・工程管理の道へ。");
+          }
+        },
+        {
+          label: "【一人親方】として独立開業する（固定給なし・売上と資金繰りの勝負へ）",
+          action: () => {
+            state.role = "solo";
+            state.roleLabel = "一人親方（個人事業主）";
+            state.companyName = "独立・個人事業";
+            state.tiles = generateTiles("solo");
+            state.careerAdaptPenalty = (state.mgmt.comm >= 25 && state.mgmt.finance >= 15) ? 1 : 4;
+            addLog("【独立】一人親方として開業！見えない入金サイトと営業折衝の荒波が始まる。");
+          }
+        },
+        {
+          label: "今の会社で現場の要として働き続ける",
+          action: () => {
+            state.baseSalary += 2;
+            addLog("【継続】今の会社で信頼を積み重ねる道を選んだ。");
+          }
+        }
+      ]
+    );
+    return true;
+  }
+
+  // 30歳以降（144ヶ月目）：一人親方からの「法人経営者化」または会社員からの再チャレンジ
+  if (state.monthTotal === 144) {
+    if (state.role === "solo") {
+      showEventModal(
+        "経営の転機（30歳）：法人化して社員を雇うか？",
+        "一人親方として軌道に乗ってきたが、1人でこなせる売上には限界がある。法人化して『経営者』になり、社員を採用する？",
+        [
+          {
+            label: "【法人経営者】になる（社員雇用が解放！固定費も3倍以上に急増）",
+            action: () => {
+              state.role = "ceo";
+              state.roleLabel = "代表取締役（内装工事会社）";
+              state.companyName = "株式会社マイ内装";
+              state.employees = 1;
+              state.mgmt.org = Math.max(15, state.mgmt.org + 10);
+              state.tiles = generateTiles("ceo");
+              state.careerAdaptPenalty = 3;
+              addLog("【法人化】社長に就任！社員1名を採用。固定費と赤マスが激増する本格経営へ！");
+            }
+          },
+          {
+            label: "身軽な【一人親方】のまま自分の腕一本で稼ぎ続ける",
+            action: () => {
+              addLog("【継続】人を雇うリスクは取らず、一流の一人親方として生きる道を選んだ。");
+            }
+          }
+        ]
+      );
+      return true;
+    } else if (state.role !== "ceo") {
+      showEventModal(
+        "30歳のキャリア選択：独立か、組織の柱か",
+        "30歳を迎え、体力や今後の収入を考える時期になった。どう動く？",
+        [
+          {
+            label: "【一人親方】として独立する",
+            action: () => {
+              state.role = "solo";
+              state.roleLabel = "一人親方（個人事業主）";
+              state.companyName = "独立・個人事業";
+              state.tiles = generateTiles("solo");
+              state.careerAdaptPenalty = 3;
+              addLog("【独立】30歳で一人親方として独立！腕とコミュ力で勝負する！");
+            }
+          },
+          {
+            label: "【施工管理】へ転向して長く安定して働く",
+            action: () => {
+              state.role = "cm";
+              state.roleLabel = "施工管理（現場監督）";
+              state.baseSalary = Math.max(state.baseSalary, 35);
+              state.mgmt.cost = Math.max(20, state.mgmt.cost + 10);
+              addLog("【転向】施工管理としてキャリアを築く道を選んだ。");
+            }
+          },
+          {
+            label: "今の立場のまま突き進む",
+            action: () => { addLog("【継続】今の環境でさらなる高みを目指す。"); }
+          }
+        ]
+      );
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// ==================== 6. ゲームオーバー＆クリア判定 ====================
+function checkGameOver() {
+  if (state.cash < 0) {
+    showEndModal(
+      "ゲームオーバー：資金ショート（破産・黒字倒産）",
+      `手元資金が底をつき（${state.cash}万円）、支払いができなくなりました。${state.role === "ceo" || state.role === "solo" ? "売掛金の入金サイトと毎月の固定費のズレが命取りになりました。" : "生活費と出費の管理に失敗しました。"}`
+    );
+    return true;
+  }
+  if (state.hp <= 0) {
+    showEndModal(
+      "ゲームオーバー：体力限界・ドクターストップ",
+      "無理な働き方の蓄積で腰と膝が限界を迎え、現場に立つことができなくなりました。体力の維持や施工管理への転向が重要でした。"
+    );
+    return true;
+  }
+  if (state.stress >= 100) {
+    showEndModal(
+      "ゲームオーバー：メンタル限界・休職",
+      "連続するトラブルと重圧に耐えきれず、心身ともに限界を迎えてしまいました。"
+    );
+    return true;
+  }
+  // 45歳（324ヶ月）到達でエンディング
+  if (state.age >= 45) {
+    const scores = calcFiveIndices();
+    const total = Object.values(scores).reduce((a, b) => a + b, 0);
+    showEndModal(
+      "キャリア達成！45歳・ベテランの境地へ",
+      `18歳から27年間の内装キャリアを駆け抜けました！\n最終立場：${state.roleLabel}\n現預金：${state.cash}万円\n5指標総合スコア：${total} / 500点`
+    );
+    return true;
+  }
+  return false;
+}
+
+function showEndModal(title, desc) {
+  showEventModal(title, desc, [
+    {
+      label: "同じキャラクター（生い立ち・気質）のまま18歳からやり直す",
+      action: () => {
+        initGameFromTemplate(initialTemplate);
+      }
+    },
+    {
+      label: "タイトルに戻って性格診断から作り直す",
+      action: () => {
+        stopBgm();
+        document.getElementById("intro-company-box").style.display = "none";
+        document.getElementById("intro-quiz-box").style.display = "none";
+        document.getElementById("intro-start-box").style.display = "block";
+        switchScreen("screen-intro");
+      }
+    }
+  ]);
+}
+
+// ==================== 7. 5大指標算出＆UI描画 ====================
+function calcFiveIndices() {
+  const s = state.skills;
+  const m = state.mgmt;
+  // 1. 技能（細粒度スキルの集合体）
+  const skillIdx = Math.min(100, Math.round((s.temoto * 0.15 + s.putty * 0.2 + s.flat * 0.25 + s.corner * 0.2 + s.ceiling * 0.2 + s.multi * 0.25)));
+  // 2. 役割
+  const roleBase = { apprentice: 15, craftsman: 35, foreman: 58, cm: 68, solo: 60, ceo: 82 }[state.role] || 20;
+  const roleIdx = Math.min(100, Math.round(roleBase + m.schedule * 0.15 + m.org * 0.2));
+  // 3. 処遇
+  const cashScore = Math.min(50, Math.max(0, Math.round(state.cash / 15)));
+  const incScore = (state.role === "solo" || state.role === "ceo") ? Math.min(50, Math.round(m.finance * 0.4 + m.comm * 0.3)) : Math.min(50, state.baseSalary);
+  const treatIdx = Math.min(100, cashScore + incScore);
+  // 4. 裁量
+  const discBase = { apprentice: 10, craftsman: 25, foreman: 45, cm: 50, solo: 80, ceo: 92 }[state.role] || 15;
+  const discIdx = Math.min(100, Math.round(discBase * 0.7 + m.comm * 0.3));
+  // 5. 続けやすさ
+  const sustIdx = Math.min(100, Math.max(0, Math.round(state.hp * 0.7 + (100 - state.stress) * 0.3)));
+
+  return { skill: skillIdx, role: roleIdx, treat: treatIdx, disc: discIdx, sust: sustIdx };
+}
+
+function renderAll() {
+  document.getElementById("ui-role").textContent = state.roleLabel;
+  document.getElementById("ui-age").textContent = `${state.age}歳 ${state.month}月`;
+  document.getElementById("ui-company").textContent = state.companyName;
+  document.getElementById("ui-cash").textContent = `${state.cash}万円`;
+  document.getElementById("ui-cash").style.color = state.cash < 15 ? "#e2553d" : "#c47400";
+
+  document.getElementById("ui-hp-text").textContent = `${Math.max(0, state.hp)} / ${state.maxHp}`;
+  const hpBar = document.getElementById("ui-hp-bar");
+  hpBar.style.width = `${Math.max(0, state.hp)}%`;
+  hpBar.style.background = state.hp > 50 ? "#10b981" : state.hp > 25 ? "#f59e0b" : "#ef4444";
+
+  // 給与・資金繰り情報バー
+  const fStrip = document.getElementById("ui-finance-strip");
+  if (state.role !== "solo" && state.role !== "ceo") {
+    fStrip.innerHTML = `<span>固定月給：<b>${state.baseSalary}万</b>（生活費 -${state.livingCost}万）</span><span>昇給査定：${state.evalScore}/45</span>`;
+  } else {
+    const totalRec = state.receivables.reduce((sum, r) => sum + r.amount, 0);
+    const fixedOut = state.livingCost + (state.role === "ceo" ? 12 + state.employees * 36 : 6);
+    if (state.mgmt.finance >= 50) {
+      // 財務力が高まると入金予定（サイト）が可視化される！
+      const nextIn = state.receivables.filter(r => r.turnsLeft === 1).reduce((a, b) => a + b.amount, 0);
+      fStrip.innerHTML = `<span>売掛計：<b>${totalRec}万</b>（翌月入金予定：<b>${nextIn}万</b>）</span><span>月固定費：-${fixedOut}万</span>`;
+    } else {
+      fStrip.innerHTML = `<span>未入金売掛：<b>${totalRec}万</b>（入金時期：<b>不明</b>）</span><span>月固定費：-${fixedOut}万</span>`;
+    }
+  }
+
+  // ロードマップ描画
+  const rm = document.getElementById("ui-roadmap");
+  rm.innerHTML = "";
+  state.tiles.forEach((t, i) => {
+    const div = document.createElement("div");
+    div.className = `tile tile-${t.type}`;
+    div.innerHTML = `<span class="tile-step">${i + 1}</span>`;
+    if (i === state.pos) {
+      div.innerHTML += `
+        <div class="mini-worker">
+          <div class="w-hat">
+            <div class="w-hat-ridge"></div>
+            <div class="w-hat-dome"></div>
+            <div class="w-hat-brim"></div>
+          </div>
+          <div class="w-face">
+            <div class="w-eyes">
+              <div class="w-eye"><div class="w-pupil"></div></div>
+              <div class="w-eye"><div class="w-pupil"></div></div>
+            </div>
+            <div class="w-mouth"></div>
+          </div>
+          <div class="w-torso-wrap">
+            <div class="w-arm"></div>
+            <div class="w-body"></div>
+            <div class="w-arm"></div>
+          </div>
+          <div class="w-legs"><div class="w-leg"></div><div class="w-leg"></div></div>
+        </div>`;
+    } else {
+      div.innerHTML += `<span>${t.label}</span>`;
+    }
+    rm.appendChild(div);
+  });
+
+  // 行動カード描画
+  const cardsBox = document.getElementById("ui-cards");
+  cardsBox.innerHTML = "";
+  const destLabelMap = {
+    blue: ["青マス・現場", "tag-dest-blue"],
+    red: ["赤マス・勝負", "tag-dest-red"],
+    yellow: ["黄マス・特訓交流", "tag-dest-yellow"],
+    green: ["緑マス・休息", "tag-dest-green"],
+    purple: ["紫マス・特命", "tag-dest-purple"]
+  };
+  state.cards.forEach((c, idx) => {
+    const [dText, dCls] = destLabelMap[c.destTile.type];
+    const el = document.createElement("div");
+    el.className = "action-card";
+    el.onclick = () => playCard(idx);
+    el.innerHTML = `
+      <div class="step-badge"><span>進む</span><span>${c.steps}</span></div>
+      <div class="card-body">
+        <div class="card-title">${c.title}</div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-tags">
+          <span class="tag ${dCls}">止まる先：${dText}</span>
+          <span class="tag tag-reward">${c.rewardText}</span>
+        </div>
+      </div>`;
+    cardsBox.appendChild(el);
+  });
+
+  // ログ描画
+  const logBox = document.getElementById("ui-log");
+  logBox.innerHTML = state.logs.slice(0, 8).map(l => `<div class="log-item">${l}</div>`).join("");
+}
+
+function addLog(text) {
+  state.logs.unshift(text);
+}
+
+// ==================== 8. ステータス詳細画面＆明るい5角形レーダー ====================
+function showStatusScreen() {
+  switchScreen("screen-status");
+  drawRadarChart();
+  renderSkillBars();
+}
+
+function showMainScreen() {
+  switchScreen("screen-main");
+  renderAll();
+}
+
+function switchScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function getRank(val) {
+  if (val >= 85) return { r: "S", col: "#db2777" };
+  if (val >= 70) return { r: "A", col: "#dc2626" };
+  if (val >= 55) return { r: "B", col: "#ea580c" };
+  if (val >= 40) return { r: "C", col: "#d97706" };
+  if (val >= 25) return { r: "D", col: "#2563eb" };
+  if (val >= 10) return { r: "E", col: "#059669" };
+  return { r: "F", col: "#64748b" };
+}
+
+function renderSkillBars() {
+  const s = state.skills;
+  const craftItems = [
+    { name: "手元作業（養生・糊付）", val: s.temoto, locked: false },
+    { name: "パテ処理（下地調整）", val: s.putty, locked: s.putty === 0 },
+    { name: "平場貼り（壁直線施工）", val: s.flat, locked: s.flat === 0 },
+    { name: "入隅・出隅・開口部", val: s.corner, locked: s.corner === 0 },
+    { name: "天井貼り・柄合わせ", val: s.ceiling, locked: s.ceiling === 0 },
+    { name: "他工種（多能工スキル）", val: s.multi, locked: s.multi === 0 }
+  ];
+
+  const cBox = document.getElementById("status-craft-bars");
+  cBox.innerHTML = craftItems.map(item => {
+    if (item.locked) {
+      return `<div class="skill-row locked-row"><span class="skill-name">${item.name}</span><span>🔒 親方の抜擢・特訓待ち</span></div>`;
+    }
+    const rk = getRank(item.val);
+    return `
+      <div class="skill-row">
+        <span class="skill-name">${item.name}</span>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:${item.val}%;background:${rk.col};"></div></div>
+        <span class="skill-rank" style="color:${rk.col};">${rk.r} (${item.val})</span>
+      </div>`;
+  }).join("");
+
+  const m = state.mgmt;
+  const mgmtItems = [
+    { name: "営業・発注者コミュ力", val: m.comm, locked: false },
+    { name: "段取り・工程管理力", val: m.schedule, locked: m.schedule === 0 && state.role !== "foreman" && state.role !== "cm" },
+    { name: "原価管理・積算力", val: m.cost, locked: m.cost === 0 && state.role !== "cm" && state.role !== "solo" && state.role !== "ceo" },
+    { name: "財務・キャッシュフロー力", val: m.finance, locked: m.finance === 0 && state.role !== "solo" && state.role !== "ceo" },
+    { name: "組織・採用育成力", val: m.org, locked: state.role !== "ceo" }
+  ];
+
+  const mBox = document.getElementById("status-career-bars");
+  mBox.innerHTML = mgmtItems.map(item => {
+    if (item.locked) {
+      return `<div class="skill-row locked-row"><span class="skill-name">${item.name}</span><span>🔒 上位キャリア・先行投資で解放</span></div>`;
+    }
+    const rk = getRank(item.val);
+    return `
+      <div class="skill-row">
+        <span class="skill-name">${item.name}</span>
+        <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:${item.val}%;background:${rk.col};"></div></div>
+        <span class="skill-rank" style="color:${rk.col};">${rk.r} (${item.val})</span>
+      </div>`;
+  }).join("");
+
+  // 経営者専用の社員雇用コントロール
+  const extra = document.getElementById("status-mgmt-extra");
+  if (state.role === "ceo") {
+    const maxEmp = 1 + Math.floor(state.mgmt.org / 20);
+    extra.style.display = "block";
+    extra.innerHTML = `
+      <div style="font-size:13px;font-weight:800;margin-bottom:4px;">法人経営マネジメント（組織力による雇用上限）</div>
+      <div style="font-size:12px;margin-bottom:8px;">現在の社員数：<b>${state.employees}名</b> ／ 雇用上限：<b>${maxEmp}名</b>（組織力を上げると上限UP）</div>
+      <button class="btn btn-primary btn-sm" onclick="hireEmployee()">社員を1名採用する（月固定費 +36万 / 売上倍率UP）</button>
+    `;
+  } else {
+    extra.style.display = "none";
+  }
+}
+
+function hireEmployee() {
+  const maxEmp = 1 + Math.floor(state.mgmt.org / 20);
+  if (state.employees >= maxEmp) {
+    alert("現在の組織・採用育成力ではこれ以上社員を増やせません！");
+    return;
+  }
+  state.employees++;
+  addLog(`【採用】新しい職人社員を採用！（現在${state.employees}名体制）`);
+  renderSkillBars();
+}
+
+function drawRadarChart() {
+  const canvas = document.getElementById("radarCanvas");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2 + 6, radius = 78;
+  const scores = calcFiveIndices();
+  const labels = [
+    `技能 ${scores.skill}`,
+    `役割 ${scores.role}`,
+    `処遇 ${scores.treat}`,
+    `裁量 ${scores.disc}`,
+    `続けやすさ ${scores.sust}`
+  ];
+  const vals = [scores.skill, scores.role, scores.treat, scores.disc, scores.sust];
+
+  // 背景グリッド（明るい背景に映える濃いグレー線）
+  for (let level = 1; level <= 5; level++) {
+    const r = (radius / 5) * level;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+      const x = cx + Math.cos(angle) * r;
+      const y = cy + Math.sin(angle) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = level === 5 ? "#64748b" : "#cbd5e1";
+    ctx.lineWidth = level === 5 ? 1.5 : 1;
+    ctx.stroke();
+  }
+
+  // 放射線＆ラベル
+  ctx.font = "bold 11px sans-serif";
+  ctx.fillStyle = "#1e293b";
+  ctx.textAlign = "center";
+  for (let i = 0; i < 5; i++) {
+    const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+    const x = cx + Math.cos(angle) * radius;
+    const y = cy + Math.sin(angle) * radius;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(x, y);
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.stroke();
+
+    const lx = cx + Math.cos(angle) * (radius + 22);
+    const ly = cy + Math.sin(angle) * (radius + 16) + 4;
+    ctx.fillText(labels[i], lx, ly);
+  }
+
+  // データポリゴン
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+    const r = (vals[i] / 100) * radius;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(37, 99, 235, 0.28)";
+  ctx.fill();
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+}
+
+// ==================== 9. モーダル＆セーブ機能 ====================
+function showEventModal(title, body, choices) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-body").textContent = body;
+  const box = document.getElementById("modal-choices");
+  box.innerHTML = "";
+  choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.className = "btn btn-primary";
+    btn.style.marginBottom = "8px";
+    btn.textContent = c.label;
+    btn.onclick = () => {
+      document.getElementById("modal-event").classList.remove("active");
+      c.action();
+      if (state) {
+        generateCards();
+        renderAll();
+      }
+    };
+    box.appendChild(btn);
+  });
+  document.getElementById("modal-event").classList.add("active");
+}
+
+function openSaveModal(mode) {
+  document.getElementById("save-modal-title").textContent = mode === "save" ? "進行状況をセーブ" : "セーブデータからロード";
+  const box = document.getElementById("save-slots");
+  box.innerHTML = "";
+  for (let slot = 1; slot <= 3; slot++) {
+    const raw = localStorage.getItem(`naisou_save_${slot}`);
+    const data = raw ? JSON.parse(raw) : null;
+    const div = document.createElement("div");
+    div.className = "choice-btn";
+    div.innerHTML = data
+      ? `<b>スロット ${slot}：</b> ${data.state.age}歳${data.state.month}月 / ${data.state.roleLabel}（資金 ${data.state.cash}万）`
+      : `<b>スロット ${slot}：</b> （空きデータ）`;
+    div.onclick = () => {
+      if (mode === "save") {
+        localStorage.setItem(`naisou_save_${slot}`, JSON.stringify({ state, initialTemplate }));
+        alert(`スロット ${slot} に保存しました！`);
+        closeSaveModal();
+      } else {
+        if (!data) { alert("データがありません"); return; }
+        state = data.state;
+        initialTemplate = data.initialTemplate;
+        closeSaveModal();
+        switchScreen("screen-main");
+        renderAll();
+        startBgm();
+      }
+    };
+    box.appendChild(div);
+  }
+  document.getElementById("modal-save").classList.add("active");
+}
+
+function closeSaveModal() {
+  document.getElementById("modal-save").classList.remove("active");
+}
+</script>
+</body>
+</html>
