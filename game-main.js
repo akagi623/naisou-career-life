@@ -1,10 +1,17 @@
-// ==================== スマホ横画面フィット ====================
+// ==================== スマホ縦UIフィット ====================
 function isMobilePlaySurface() {
   const ua = navigator.userAgent || "";
   const touchUa = /iPhone|iPad|iPod|Android|Mobile/i.test(ua);
   const coarse = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-  const shortLandscape = window.matchMedia && window.matchMedia("(orientation: landscape) and (max-height: 560px)").matches;
-  return touchUa || coarse || shortLandscape;
+  const narrow = Math.min(window.innerWidth || 0, window.innerHeight || 0) <= 520;
+  return touchUa || coarse || narrow;
+}
+
+function isLandscapeNow() {
+  if (window.matchMedia) {
+    return window.matchMedia("(orientation: landscape)").matches;
+  }
+  return (window.innerWidth || 0) > (window.innerHeight || 0);
 }
 
 function fitAppToViewport() {
@@ -21,8 +28,9 @@ function fitAppToViewport() {
   if (!app || !body) return;
 
   if (isMobilePlaySurface()) {
-    // iPhone等：見える領域をそのまま全面使用（小さくならない／切れない）
-    body.classList.add("mobile-fill");
+    // スマホ：縦レイアウト前提で visualViewport 全面使用
+    body.classList.add("mobile-ui");
+    body.classList.toggle("mobile-landscape-warn", isLandscapeNow());
     app.style.position = "fixed";
     app.style.left = `${left}px`;
     app.style.top = `${top}px`;
@@ -33,7 +41,8 @@ function fitAppToViewport() {
     app.style.margin = "0";
     app.style.transform = "none";
   } else {
-    body.classList.remove("mobile-fill");
+    body.classList.remove("mobile-ui");
+    body.classList.remove("mobile-landscape-warn");
     app.style.position = "";
     app.style.left = "";
     app.style.top = "";
