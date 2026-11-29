@@ -556,8 +556,66 @@ function generateCards() {
 }
 
 // ==================== 4. ターン進行・判定ロジック ====================
+const PIECE_STEP_MS = 340; // CSS transition(0.32s)より少し長く、1マスずつ見せる
+
+function setPieceVisualPos(posIndex) {
+  const piece = document.getElementById("ui-player-piece");
+  if (!piece) return;
+  const p = BOARD_LAYOUT[posIndex] || BOARD_LAYOUT[0];
+  piece.style.left = `${(p.x / BOARD_W) * 100}%`;
+  piece.style.top = `${(p.y / BOARD_H) * 100}%`;
+
+  document.querySelectorAll("#ui-roadmap .board-tile-slot").forEach((el, i) => {
+    el.classList.toggle("tile-here", i === posIndex);
+  });
+
+  const bubble = document.getElementById("ui-bubble");
+  const board = document.querySelector(".play-board");
+  if (bubble && board) {
+    const bw = board.clientWidth || 1;
+    const bh = board.clientHeight || 1;
+    const bx = (p.x / BOARD_W) * bw;
+    const by = (p.y / BOARD_H) * bh;
+    const maxW = Math.min(300, bw - 24);
+    bubble.style.maxWidth = `${maxW}px`;
+    let left = bx - maxW * 0.35;
+    left = Math.max(12, Math.min(left, bw - maxW - 12));
+    let top = by - 132;
+    if (top < 8) top = Math.min(bh - 56, by + 12);
+    bubble.style.left = `${left}px`;
+    bubble.style.right = "auto";
+    bubble.style.top = `${top}px`;
+  }
+}
+
+/** コマを1マスずつ進めてから完了コールバック */
+function animatePieceSteps(fromPos, steps, onDone) {
+  const total = Math.max(1, Number(steps) || 1);
+  let current = fromPos;
+  let moved = 0;
+
+  const guide = document.getElementById("ui-guide");
+  if (guide) guide.textContent = `${total}マス進む…！`;
+
+  const stepOnce = () => {
+    moved++;
+    current = (current + 1) % 12;
+    setPieceVisualPos(current);
+    if (typeof triggerPieceStep === "function") triggerPieceStep();
+    if (moved >= total) {
+      setTimeout(() => {
+        if (typeof onDone === "function") onDone();
+      }, 80);
+      return;
+    }
+    setTimeout(stepOnce, PIECE_STEP_MS);
+  };
+
+  setTimeout(stepOnce, 40);
+}
+
 function playCard(idx) {
-  if (state && (state.isBoardFlipping || state.isEventOpen)) return;
+  if (state && (state.isBoardFlipping || state.isEventOpen || state.isPieceMoving)) return;
   const card = state.cards[idx];
   if (!card) return;
   if (typeof LifeSystem !== "undefined") LifeSystem.ensureLifeState(state);
@@ -627,9 +685,6 @@ function playCard(idx) {
   addLog(`【${state.age}歳${state.month}月】${economyLines.join(" ／ ") || "月次処理"}`);
 
   const tile = state.tiles[state.pos];
-  updatePlayerPiecePos();
-  if (typeof triggerPieceStep === "function") triggerPieceStep();
-
   const afterEvent = () => {
     const showPaid = () => {
       if (paidOff && paidOff.length) {
@@ -641,7 +696,13 @@ function playCard(idx) {
     showPaid();
   };
 
-  openLifeTileEvent(tile, afterEvent);
+  // コマの移動が見えてからモーダルを出す
+  state.isPieceMoving = true;
+  animatePieceSteps(prevPos, card.steps, () => {
+    state.isPieceMoving = false;
+    updatePlayerPiecePos();
+    openLifeTileEvent(tile, afterEvent);
+  });
 }
 
 function continueAfterTile(yearTurned, completedLap) {
@@ -1133,6 +1194,7 @@ function updatePlayerPiecePos() {
 
 function shuffleHandCards() {
   if (!state) return;
+  if (state.isPieceMoving || state.isEventOpen || state.isBoardFlipping) return;
   if (state.hp <= 5) {
     addLog("体力が足りず手札を入れ替えられない…");
     const bubble = document.getElementById("ui-bubble");
