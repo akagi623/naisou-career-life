@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>内装職人キャリアライフ Ver.3.0（横向きステージ）</title>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -18,10 +18,17 @@
     --success: #2f9e6b;
     --board: #3d2f22;
     --border: #e4d3b0;
+    --vvw: 100vw;
+    --vvh: 100svh;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
+  html, body {
     margin: 0; padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
     font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", "Rounded Mplus 1c", -apple-system, BlinkMacSystemFont, sans-serif;
     background:
       radial-gradient(circle at 20% 15%, #ffe08a 0%, transparent 40%),
@@ -29,13 +36,19 @@
       #6faf4a;
     color: var(--text-main);
     display: flex; justify-content: center; align-items: center;
-    min-height: 100vh; min-height: 100dvh;
+    min-height: 100vh; min-height: 100dvh; min-height: 100svh;
+    padding:
+      env(safe-area-inset-top, 0px)
+      env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
   }
+  /* 画面内に16:9を「収める」（幅優先で高さが溢れない） */
   #app {
-    width: min(100vw, 1280px);
-    aspect-ratio: 16 / 9;
-    max-height: min(100vh, 92vh);
-    max-height: min(100dvh, 92dvh);
+    width: min(var(--vvw), calc(var(--vvh) * 16 / 9), 1280px);
+    height: min(var(--vvh), calc(var(--vvw) * 9 / 16));
+    max-width: 100%;
+    max-height: 100%;
     background: var(--bg-app);
     display: flex; flex-direction: column;
     position: relative;
@@ -52,6 +65,25 @@
       background: rgba(42,33,24,0.92); color: #fff8e8;
       font-size: 16px; font-weight: 800; text-align: center; padding: 24px;
     }
+  }
+  /* スマホ横：枠を薄くして実表示領域いっぱいに */
+  @media (orientation: landscape) and (max-height: 520px) {
+    body { background: #0f172a !important; }
+    #app {
+      border-radius: 0;
+      border-width: 0;
+      box-shadow: none;
+      width: min(var(--vvw), calc(var(--vvh) * 16 / 9));
+      height: min(var(--vvh), calc(var(--vvw) * 9 / 16));
+    }
+    .play-hud { padding: 6px 8px 0; gap: 6px; }
+    .hud-left-col { min-width: 0; flex: 0 1 240px; }
+    .hud-player { min-width: 0; padding: 4px 6px; }
+    .hud-face { width: 40px; height: 40px; }
+    .play-dock { padding: 4px 8px 6px; }
+    .action-card.hand-card { min-height: 96px; height: 96px; }
+    .hand-card-mid .card-title { font-size: 10px; }
+    .guide-chip { font-size: 10px; padding: 3px 8px; bottom: 4px; left: 8px; }
   }
   .screen { display: none; flex-direction: column; flex: 1; padding: 14px; overflow-y: auto; }
   .screen.active { display: flex; }

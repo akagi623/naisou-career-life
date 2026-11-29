@@ -1,3 +1,20 @@
+// ==================== スマホ横画面フィット ====================
+function fitAppToViewport() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  const w = Math.max(320, Math.floor((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth));
+  const h = Math.max(180, Math.floor((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight));
+  root.style.setProperty("--vvw", `${w}px`);
+  root.style.setProperty("--vvh", `${h}px`);
+}
+fitAppToViewport();
+window.addEventListener("resize", fitAppToViewport);
+window.addEventListener("orientationchange", () => setTimeout(fitAppToViewport, 120));
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fitAppToViewport);
+  window.visualViewport.addEventListener("scroll", fitAppToViewport);
+}
+
 // ==================== BGM / SE / タップエフェクト ====================
 const BGM_VOL_KEY = "naisou_bgm_vol";
 const BGM_MUTE_KEY = "naisou_bgm_mute";
