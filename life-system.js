@@ -1,0 +1,1014 @@
+/**
+ * 人生ゲーム寄りライフイベント／経済／マス抽選
+ * （game-main.js から利用）
+ */
+(function (global) {
+  "use strict";
+
+  const HEROINE_POOL = [
+    "heroine_cute", "heroine_gyaru", "heroine_cool", "heroine_sporty",
+    "heroine_ol", "heroine_celebrity", "heroine_nursery", "heroine_nurse",
+    "worker_girl"
+  ];
+
+  const SPECIAL_EDU = [
+    { id: "harness", name: "フルハーネス特別教育", salary: 1 },
+    { id: "scaffold", name: "足場の組立て等特別教育", salary: 1 },
+    { id: "sling", name: "玉掛け技能講習", salary: 2 },
+    { id: "organic", name: "有機溶剤作業主任者", salary: 1 },
+    { id: "dust", name: "粉じん作業特別教育", salary: 1 }
+  ];
+
+  function clamp(n, a, b) {
+    return Math.max(a, Math.min(b, n));
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function monthsMarried(state) {
+    if (!state.married || state.marriedAtMonth == null) return 0;
+    return state.monthTotal - state.marriedAtMonth;
+  }
+
+  function totalLoanPayment(state) {
+    let sum = 0;
+    (state.loans || []).forEach(l => { sum += l.monthly; });
+    return sum;
+  }
+
+  function totalLoanRemain(state) {
+    let sum = 0;
+    (state.loans || []).forEach(l => { sum += l.remain; });
+    return sum;
+  }
+
+  /** 幸福度 */
+  function addHappy(state, n) {
+    state.happiness = clamp((state.happiness || 20) + n, 0, 100);
+  }
+
+  function ensureLifeState(state) {
+    if (state.happiness == null) state.happiness = 20;
+    if (state.intimacy == null) state.intimacy = 0;
+    if (state.married == null) state.married = false;
+    if (state.partnerId == null) state.partnerId = null;
+    if (state.partnerName == null) state.partnerName = null;
+    if (state.marriedAtMonth == null) state.marriedAtMonth = null;
+    if (!state.children) state.children = [];
+    if (!state.loans) state.loans = [];
+    if (!state.assets) {
+      state.assets = {
+        house: 0, // 0なし 1賃貸アップ 2マイホーム進行 3マイホーム
+        houseProgress: 0,
+        car: 0, // 0なし 1検討 2購入
+        carProgress: 0,
+        dog: false,
+        drama: false,
+        hobby: null
+      };
+    }
+    if (!state.certs) {
+      state.certs = {
+        special: {}, // id -> true
+        cmStudy: 0,
+        cm2: false,
+        cm1: false
+      };
+    }
+    if (state.illnessTurns == null) state.illnessTurns = 0;
+    if (state.careGiving == null) state.careGiving = false;
+  }
+
+  /** 青4：黄5：緑1〜2：赤1〜2 程度 */
+  function generateLifeTiles() {
+    const bag = [];
+    for (let i = 0; i < 4; i++) bag.push({ type: "blue", label: "仕事" });
+    for (let i = 0; i < 5; i++) bag.push({ type: "yellow", label: "イベント" });
+    bag.push({ type: "green", label: "休日" });
+    if (Math.random() < 0.55) bag.push({ type: "green", label: "休息" });
+    else bag.push({ type: "red", label: "ハプニング" });
+    bag.push({ type: "red", label: "ハプニング" });
+    while (bag.length < 12) {
+      bag.push(Math.random() < 0.55
+        ? { type: "yellow", label: "イベント" }
+        : { type: "blue", label: "仕事" });
+    }
+    // shuffle
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    bag[0] = { type: "blue", label: "仕事" };
+    return bag.slice(0, 12);
+  }
+
+  /** 毎月の自動収支 */
+  function applyMonthlyEconomy(state) {
+    ensureLifeState(state);
+    const lines = [];
+    let income = 0;
+
+    if (state.illnessTurns > 0) {
+      lines.push("療養中のため今月の収入なし");
+      state.illnessTurns--;
+    } else if (state.role === "solo" || state.role === "ceo") {
+      // 独立系は既存の売掛ロジック側でも扱うが、最低限の生活感として小額
+      income = 0;
+    } else {
+      income = state.baseSalary;
+      state.cash += income;
+      lines.push(`月給 +${income}万`);
+    }
+
+    let cost = state.livingCost || 14;
+    if (state.assets.drama) cost += 1;
+    if (state.careGiving) cost += 3;
+    if (state.assets.dog) cost += 1;
+    state.cash -= cost;
+    lines.push(`生活費 -${cost}万`);
+
+    // ローン返済
+    const paidOff = [];
+    (state.loans || []).forEach(loan => {
+      if (loan.remain <= 0) return;
+      const pay = Math.min(loan.monthly, loan.remain);
+      state.cash -= pay;
+      loan.remain -= pay;
+      lines.push(`${loan.name}返済 -${pay}万`);
+      if (loan.remain <= 0) paidOff.push(loan);
+    });
+    state.loans = (state.loans || []).filter(l => l.remain > 0);
+
+    return { lines, paidOff, income, cost };
+  }
+
+  function applyEffect(state, fx) {
+    if (!fx) return;
+    ensureLifeState(state);
+    if (fx.cash) state.cash += fx.cash;
+    if (fx.hp) state.hp = clamp(state.hp + fx.hp, 0, state.maxHp);
+    if (fx.happiness) addHappy(state, fx.happiness);
+    if (fx.intimacy) state.intimacy = clamp(state.intimacy + fx.intimacy, 0, 100);
+    if (fx.salary) state.baseSalary += fx.salary;
+    if (fx.livingCost) state.livingCost += fx.livingCost;
+    if (fx.stress) state.stress = clamp(state.stress + fx.stress, 0, 100);
+    if (fx.evalScore) state.evalScore += fx.evalScore;
+    if (fx.affection) state.affection += fx.affection;
+    if (fx.illnessTurns) state.illnessTurns = Math.max(state.illnessTurns, fx.illnessTurns);
+    if (fx.careGiving === true) state.careGiving = true;
+    if (fx.careGiving === false) state.careGiving = false;
+    if (fx.drama === true) state.assets.drama = true;
+    if (fx.drama === false) state.assets.drama = false;
+    if (fx.dog === true) state.assets.dog = true;
+    if (fx.cmStudy) state.certs.cmStudy += fx.cmStudy;
+    if (fx.log) state.logs.unshift(fx.log);
+    if (fx.bubble) state._pendingBubble = fx.bubble;
+
+    if (typeof gainCraftExp === "function" && fx.craftExp) gainCraftExp(fx.craftExp);
+    if (typeof tryPromoteCraftSkill === "function" && fx.promote) tryPromoteCraftSkill(!!fx.promoteBonus);
+
+    if (fx.mgmt) {
+      Object.keys(fx.mgmt).forEach(k => {
+        state.mgmt[k] = Math.min(100, (state.mgmt[k] || 0) + fx.mgmt[k]);
+      });
+    }
+
+    if (fx.specialEduId) {
+      const edu = SPECIAL_EDU.find(e => e.id === fx.specialEduId);
+      if (edu && !state.certs.special[edu.id]) {
+        state.certs.special[edu.id] = true;
+        state.baseSalary += edu.salary;
+        addHappy(state, 3);
+        state.logs.unshift(`【特別教育】${edu.name}を修了！月給+${edu.salary}万`);
+      }
+    }
+
+    if (fx.takeCm2 && state.certs.cmStudy >= 3 && !state.certs.cm2) {
+      state.certs.cm2 = true;
+      state.baseSalary += 5;
+      addHappy(state, 8);
+      state.logs.unshift("【合格】2級施工管理技士を取得！月給+5万");
+    }
+    if (fx.takeCm1 && state.certs.cm2 && state.certs.cmStudy >= 6 && !state.certs.cm1) {
+      state.certs.cm1 = true;
+      state.baseSalary += 8;
+      addHappy(state, 12);
+      state.logs.unshift("【合格】1級施工管理技士を取得！月給+8万");
+      if (state.role === "cm") state.baseSalary += 3;
+    }
+
+    if (fx.setPartnerId) {
+      state.partnerId = fx.setPartnerId;
+      state.partnerName = fx.partnerName || "パートナー";
+    }
+    if (fx.marry && state.partnerId && !state.married) {
+      state.married = true;
+      state.marriedAtMonth = state.monthTotal;
+      state.livingCost += 6;
+      addHappy(state, 15);
+      state.logs.unshift("【結婚】プロポーズ成功！二人の新生活が始まった（生活費+6万）");
+    }
+    if (fx.addChild) {
+      const cid = Math.random() < 0.5 ? "child_boy" : "child_girl";
+      state.children.push(cid);
+      state.livingCost += 4;
+      addHappy(state, 12);
+      state.logs.unshift("【家族】子どもが生まれた！生活費+4万／幸福度アップ");
+    }
+
+    if (fx.addLoan) {
+      state.loans.push({
+        id: fx.addLoan.id,
+        name: fx.addLoan.name,
+        remain: fx.addLoan.total,
+        monthly: fx.addLoan.monthly
+      });
+    }
+    if (fx.houseProgress) {
+      state.assets.houseProgress += fx.houseProgress;
+      if (state.assets.house < 1) state.assets.house = 1;
+      if (state.assets.houseProgress >= 2 && state.assets.house < 3) {
+        // ready to buy via choice usually
+      }
+    }
+    if (fx.buyHouse) {
+      state.assets.house = 3;
+      state.assets.houseProgress = 3;
+      addHappy(state, 18);
+      state.livingCost += 2;
+    }
+    if (fx.carProgress) {
+      state.assets.carProgress += fx.carProgress;
+      if (state.assets.car < 1) state.assets.car = 1;
+    }
+    if (fx.buyCar) {
+      state.assets.car = 2;
+      state.assets.carProgress = 2;
+      addHappy(state, 10);
+      state.livingCost += 2;
+    }
+  }
+
+  function choice(label, tip, fx) {
+    return { label, tip, fx };
+  }
+
+  function buildWorkEvent(state) {
+    const hard = Math.random() < 0.35;
+    return {
+      kind: "work",
+      badge: "仕事",
+      emoji: "🏗️",
+      title: hard ? "突貫の現場が舞い込んだ！" : "いつもの現場作業",
+      body: hard
+        ? "工期が迫っている。どう動く？"
+        : "養生から仕上げまで、今日も腕が試される。",
+      visual: "🔨",
+      choices: [
+        choice(hard ? "気合いで完工を死守する" : "丁寧に仕上げる", hard ? "技能++ / 評価++ / 体力--" : "技能+ / 評価+ / 体力-", {
+          craftExp: hard ? 14 : 9,
+          evalScore: hard ? 8 : 4,
+          hp: hard ? -14 : -8,
+          promote: true,
+          happiness: hard ? 2 : 1,
+          cash: hard ? 2 : 0,
+          log: hard ? "難現場を乗り切り評価アップ！" : "現場を無難にこなした。",
+          bubble: hard ? "やり切った…！手当も少し出た！" : "今日もクレームなし！"
+        }),
+        choice("安全第一で無理しない", "体力温存 / 評価は控えめ", {
+          craftExp: 5,
+          evalScore: 2,
+          hp: -3,
+          happiness: 1,
+          log: "無理せず安全に進めた。",
+          bubble: "怪我なく帰れたのが一番だ。"
+        })
+      ]
+    };
+  }
+
+  function buildRestEvent(state) {
+    return {
+      kind: "rest",
+      badge: "休日",
+      emoji: "♨️",
+      title: "オフの一日",
+      body: "どう過ごす？",
+      visual: "😴",
+      choices: [
+        choice("しっかり眠って回復", "体力++ / 幸福+", {
+          hp: 28, happiness: 3, stress: -12,
+          log: "休息で体力回復！", bubble: "体が軽い…！"
+        }),
+        choice("ちょっと遠出して気分転換", "幸福++ / 資金-2", {
+          hp: 12, happiness: 6, cash: -2, stress: -8,
+          log: "小旅行気分でリフレッシュ。", bubble: "いい風だな。"
+        })
+      ]
+    };
+  }
+
+  function buildHappenEvent(state) {
+    const roll = Math.random();
+    if (roll < 0.34) {
+      const turns = 1 + Math.floor(Math.random() * 3);
+      return {
+        kind: "illness",
+        badge: "ハプニング",
+        emoji: "🤒",
+        title: "体調を崩してしまった…",
+        body: `医者から「しばらく安静に」と言われた（${turns}ターン収入ゼロ）。`,
+        visual: "🏥",
+        choices: [
+          choice("素直に療養する", `収入0×${turns} / 体力回復`, {
+            illnessTurns: turns, hp: 15, happiness: -4, stress: -5,
+            log: `【療養】${turns}ヶ月ほど収入が止まる…`, bubble: "無理は禁物だな…"
+          }),
+          choice("無理して現場に出る", "収入は維持だが体力・幸福ダウン", {
+            hp: -20, happiness: -8, stress: 15,
+            log: "無理して働いたが体にきた…", bubble: "腰が…！"
+          })
+        ]
+      };
+    }
+    if (roll < 0.62) {
+      return {
+        kind: "trouble",
+        badge: "ハプニング",
+        emoji: "⚡",
+        title: "現場トラブル発生！",
+        body: "資材遅延と工程の食い違い。どう対応する？",
+        visual: "⚠️",
+        choices: [
+          choice("段取りを組み直して死守", "技能+ / 体力-- / 評価+", {
+            craftExp: 10, hp: -16, evalScore: 6, stress: 8, happiness: 1,
+            log: "トラブルを段取りで乗り切った。", bubble: "なんとか納めた…！"
+          }),
+          choice("日程をずらして安全優先", "資金-3 / 体力+", {
+            cash: -3, hp: 5, happiness: -1,
+            log: "無理せず工程を調整した。", bubble: "安全が一番。"
+          })
+        ]
+      };
+    }
+    return {
+      kind: "money_trouble",
+      badge: "ハプニング",
+      emoji: "💸",
+      title: "急な出費！",
+      body: "家電が壊れた／交通違反／冠婚葬祭…どれかに当たった。",
+      visual: "🧾",
+      choices: [
+        choice("払うしかない", "資金-5 / ストレス+", {
+          cash: -5, stress: 6, happiness: -3,
+          log: "想定外の出費で財布が軽い…", bubble: "痛い出費だ…"
+        }),
+        choice("分割・交渉で凌ぐ", "資金-2 / 幸福-", {
+          cash: -2, happiness: -1,
+          log: "なんとか分割で凌いだ。", bubble: "今月は節約だ。"
+        })
+      ]
+    };
+  }
+
+  function buildLifeEvent(state) {
+    ensureLifeState(state);
+    const pool = [];
+
+    // 恋愛
+    if (!state.married) {
+      pool.push("encounter");
+      if (state.partnerId && state.intimacy >= 15) pool.push("date", "date");
+      if (state.partnerId && state.intimacy >= 45) pool.push("propose", "propose");
+    } else if (monthsMarried(state) >= 3) {
+      pool.push("family_event");
+      if (state.children.length < 2 && Math.random() < 0.55) pool.push("family_event");
+    }
+
+    // 家・車
+    pool.push("house", "car");
+    if (state.assets.houseProgress >= 1) pool.push("house");
+    if (state.assets.carProgress >= 1) pool.push("car");
+
+    // 資格
+    pool.push("edu", "edu");
+    if (state.role === "cm" || state.role === "foreman" || state.certs.cmStudy > 0) {
+      pool.push("cm_study", "cm_study");
+    }
+
+    // その他
+    pool.push("pet", "travel", "hobby", "drama", "care");
+
+    const key = pick(pool);
+    return lifeEventByKey(state, key);
+  }
+
+  function lifeEventByKey(state, key) {
+    if (key === "encounter") {
+      const id = pick(HEROINE_POOL.filter(h => h !== state.look?.charId));
+      const meta = (global.CHAR_META && global.CHAR_META[id]) || {};
+      const profiles = {
+        heroine_cute: {
+          name: "カフェ店員・ユイ",
+          title: "常連カフェでユイと話が弾む",
+          body: "いつものカフェ。カウンターのユイが「今日もお疲れ様です」と笑ってくれた。どうする？",
+          soft: "閉店後に軽く食事へ誘う",
+          chat: "おすすめメニューの話で盛り上がる"
+        },
+        heroine_gyaru: {
+          name: "現場好きギャル・レナ",
+          title: "近くの現場でレナと再会",
+          body: "別現場の搬入でバッタリ。ヘルメット姿のレナが手を振ってきた。どうする？",
+          soft: "仕事終わりにご飯へ誘う",
+          chat: "現場あるあるで盛り上がる"
+        },
+        heroine_cool: {
+          name: "クールな設計士・サヤ",
+          title: "図面打合せでサヤと顔を合わせる",
+          body: "元請けの会議室。設計のサヤが図面の修正点を淡々と説明してくれた。どうする？",
+          soft: "打合せ後に近くの店で食事を提案する",
+          chat: "納まりの話を真剣に続ける"
+        },
+        heroine_sporty: {
+          name: "スポーツ好き・ミオ",
+          title: "ジム／公園でミオとすれ違う",
+          body: "ランニング帰りのミオが「ちょうど良かった！」と声をかけてきた。どうする？",
+          soft: "ストレッチ後に軽食へ誘う",
+          chat: "トレーニングの話で意気投合する"
+        },
+        heroine_ol: {
+          name: "丸の内OL・アヤカ",
+          title: "取引先ビルでアヤカと遭遇",
+          body: "提出物の受け渡しで受付へ。アヤカが「また会いましたね」と名刺を差し出した。どうする？",
+          soft: "仕事帰りにランチか夕食を誘う",
+          chat: "仕事の近況を丁寧に聞く"
+        },
+        heroine_celebrity: {
+          name: "芸能関係・ヒカリ",
+          title: "ロケ／撮影関係の現場でヒカリと会う",
+          body: "内装の養生中、ロケハンに来たヒカリが興味深そうに現場を見ていた。どうする？",
+          soft: "撮影の合間に食事へ誘う",
+          chat: "セットの作り込みについて話す"
+        },
+        heroine_nursery: {
+          name: "保育士・ナナ",
+          title: "保育園の改修打合せでナナと会う",
+          body: "壁紙の色味確認で訪問すると、保育士のナナが子どもたちと一緒に出迎えてくれた。どうする？",
+          soft: "仕事終わりに近くでお茶・食事を誘う",
+          chat: "子どもが安心できる内装の話をする"
+        },
+        heroine_nurse: {
+          name: "看護師・メグ",
+          title: "健康診断／病院でメグと会う",
+          body: "定期健診の待ち合い。担当のメグが「職人さん、腰は大丈夫？」と声をかけてきた。どうする？",
+          soft: "健診後に近くの定食屋へ誘う",
+          chat: "体のケアや仕事の話をする"
+        },
+        worker_girl: {
+          name: "現場女子・ミサキ",
+          title: "同じ現場でミサキと休憩が重なる",
+          body: "昼休み。仮設の休憩所でミサキが缶コーヒーを手渡してくれた。どうする？",
+          soft: "今日のあとでご飯に誘う",
+          chat: "今日の工程の話で盛り上がる"
+        }
+      };
+      const p = profiles[id] || {
+        name: meta.displayName || "素敵な人",
+        title: "新しい出会い",
+        body: "印象に残る人と話す機会があった。どうする？",
+        soft: "食事に誘ってみる",
+        chat: "仕事や趣味の話で盛り上げる"
+      };
+      const name = p.name;
+      return {
+        kind: "encounter",
+        badge: "出会い",
+        emoji: "💖",
+        title: p.title,
+        body: p.body,
+        visual: id,
+        choices: [
+          choice(p.soft, "親密度++ / 資金-2", {
+            setPartnerId: id, partnerName: name, intimacy: 18, cash: -2, happiness: 5,
+            log: `【出会い】${name}と距離が縮まった！`, bubble: `${name.split("・").pop()}、いい人だな…`
+          }),
+          choice(p.chat, "親密度+ / 技能+", {
+            setPartnerId: id, partnerName: name, intimacy: 10, craftExp: 4, happiness: 3,
+            log: `【出会い】${name}と話が弾んだ。`, bubble: "また会いたいな"
+          }),
+          choice("今日は挨拶だけで切り上げる", "変化なし", {
+            happiness: 1, log: "いい出会いだったが深入りはしなかった。", bubble: "またの機会だな"
+          })
+        ]
+      };
+    }
+
+    if (key === "date" && state.partnerId) {
+      const name = state.partnerName || "パートナー";
+      return {
+        kind: "date",
+        badge: "デート",
+        emoji: "🎀",
+        title: `${name}と休日デート`,
+        body: "どう過ごす？",
+        visual: state.partnerId,
+        choices: [
+          choice("奮発して良い店へ", "親密度++ / 資金-4 / 幸福++", {
+            intimacy: 14, cash: -4, happiness: 8,
+            log: `【デート】${name}との時間が最高だった！`, bubble: "もっと一緒にいたい"
+          }),
+          choice("公園でまったり", "親密度+ / 資金-1 / 幸福+", {
+            intimacy: 8, cash: -1, happiness: 5, hp: 5,
+            log: `【デート】のんびり過ごして親密度アップ。`, bubble: "穏やかな一日だ"
+          })
+        ]
+      };
+    }
+
+    if (key === "propose" && state.partnerId && !state.married) {
+      const name = state.partnerName || "パートナー";
+      const ok = state.intimacy >= 50;
+      return {
+        kind: "propose",
+        badge: "プロポーズ",
+        emoji: "💍",
+        title: "決断のとき…プロポーズ！",
+        body: ok
+          ? `${name}との関係は十分深まっている。指輪を渡す？`
+          : `まだ親密度が足りないかも（現在${state.intimacy}）。それでも？`,
+        visual: state.partnerId,
+        choices: ok ? [
+          choice("指輪を渡してプロポーズ！", "結婚 / 生活費+ / 幸福+++", {
+            marry: true, cash: -8, happiness: 5,
+            bubble: `${name}と結婚だ…！`
+          }),
+          choice("もう少し二人の時間を大切に", "親密度+", {
+            intimacy: 5, happiness: 2,
+            log: "プロポーズは温存した。", bubble: "焦らなくていい"
+          })
+        ] : [
+          choice("勢いでプロポーズする", "失敗しやすい…", {
+            intimacy: -5, happiness: -6, cash: -3,
+            log: "【失敗】まだ早かった…気まずい空気に。", bubble: "やり直したい…"
+          }),
+          choice("タイミングを待つ", "安全策", {
+            intimacy: 3, log: "もう少し関係を深めることにした。", bubble: "焦るな自分"
+          })
+        ]
+      };
+    }
+
+    if (key === "family_event" && state.married) {
+      return {
+        kind: "family",
+        badge: "イベント",
+        emoji: "🏠",
+        title: "家族の話題が持ち上がった",
+        body: "ふとした会話から、将来の話になる。",
+        visual: state.partnerId || "👨‍👩‍👧",
+        choices: [
+          choice("真剣に将来を語り合う", state.children.length ? "幸福+" : "子どもが生まれるかも", {
+            happiness: 6,
+            addChild: state.children.length < 2 && Math.random() < 0.65,
+            bubble: "家族が増えるかも…！"
+          }),
+          choice("今は二人の時間を楽しむ", "幸福+", {
+            happiness: 4, intimacy: 4,
+            log: "夫婦の時間を大切にした。", bubble: "二人で十分幸せだ"
+          })
+        ]
+      };
+    }
+
+    if (key === "house") {
+      const prog = state.assets.houseProgress || 0;
+      if (prog < 1) {
+        return {
+          kind: "house",
+          badge: "イベント",
+          emoji: "🏡",
+          title: "住まいの内見に行ってみた",
+          body: "気になる物件がある。どうする？",
+          visual: "🔑",
+          choices: [
+            choice("内見を重ねて検討する", "マイホーム進行+", {
+              houseProgress: 1, cash: -1, happiness: 3,
+              log: "住まいの内見を始めた。", bubble: "いい家あったな…"
+            }),
+            choice("今は様子見", "変化なし", {
+              happiness: 1, log: "住まいはまだ先送り。", bubble: "焦らなくていい"
+            })
+          ]
+        };
+      }
+      if (state.assets.house < 3) {
+        return {
+          kind: "house",
+          badge: "イベント",
+          emoji: "🏠",
+          title: "マイホーム購入の決断",
+          body: "頭金とローンで手が届きそう。買う？",
+          visual: "🏗️",
+          choices: [
+            choice("ローンでマイホームを購入！", "幸福+++ / 月々返済", {
+              buyHouse: true, cash: -12,
+              addLoan: { id: "house", name: "住宅ローン", total: 48, monthly: 3 },
+              log: "【購入】マイホームをローンで手に入れた！", bubble: "自分の家だ…！"
+            }),
+            choice("もう少し貯めてから", "進行キープ", {
+              houseProgress: 1, happiness: 1,
+              log: "購入はもう少し先に。", bubble: "焦らず貯金だ"
+            })
+          ]
+        };
+      }
+      return {
+        kind: "house",
+        badge: "イベント",
+        emoji: "🛋️",
+        title: "マイホームでのんびり",
+        body: "家具を揃えたり、庭いじりしたり。",
+        visual: "🏡",
+        choices: [
+          choice("模様替えを楽しむ", "幸福+ / 資金-2", {
+            cash: -2, happiness: 5, log: "家時間が充実！", bubble: "いい部屋だ"
+          }),
+          choice("ただ休む", "体力+", { hp: 10, happiness: 2, log: "家でゆっくりした。", bubble: "最高の休日" })
+        ]
+      };
+    }
+
+    if (key === "car") {
+      if ((state.assets.carProgress || 0) < 1) {
+        return {
+          kind: "car",
+          badge: "イベント",
+          emoji: "🚗",
+          title: "中古車ショップをのぞいた",
+          body: "通勤や現場回りが楽になりそう。",
+          visual: "🔑",
+          choices: [
+            choice("車の検討を始める", "購入進行+", {
+              carProgress: 1, happiness: 2,
+              log: "クルマ購入を検討開始。", bubble: "あったら便利だな"
+            }),
+            choice("今は見送り", "", { happiness: 0, log: "車はまだ買わない。", bubble: "電車でもいいか" })
+          ]
+        };
+      }
+      if (state.assets.car < 2) {
+        return {
+          kind: "car",
+          badge: "イベント",
+          emoji: "🚙",
+          title: "車をローンで買う？",
+          body: "月々の支払いと相談だ。",
+          visual: "🚗",
+          choices: [
+            choice("ローンで購入！", "幸福++ / 月々返済", {
+              buyCar: true, cash: -5,
+              addLoan: { id: "car", name: "自動車ローン", total: 18, monthly: 2 },
+              log: "【購入】車をローンでゲット！", bubble: "ドライブしたい！"
+            }),
+            choice("もう少し考える", "", {
+              carProgress: 1, log: "車の購入は保留。", bubble: "もう少し見積もりだな"
+            })
+          ]
+        };
+      }
+      return {
+        kind: "car",
+        badge: "イベント",
+        emoji: "🛣️",
+        title: "ドライブ日和",
+        body: "どこへ行く？",
+        visual: "🚗",
+        choices: [
+          choice("遠出する", "幸福+ / 資金-2 / 体力+", {
+            cash: -2, happiness: 5, hp: 6, log: "ドライブで気分転換！", bubble: "いい風だ"
+          }),
+          choice("洗車して愛でる", "幸福+", { happiness: 3, log: "愛車を磨いた。", bubble: "ピカピカだ" })
+        ]
+      };
+    }
+
+    if (key === "edu") {
+      const left = SPECIAL_EDU.filter(e => !state.certs.special[e.id]);
+      if (!left.length) {
+        return {
+          kind: "edu",
+          badge: "イベント",
+          emoji: "📘",
+          title: "技能の復習講習",
+          body: "取れる特別教育は一通り終えた。復習する？",
+          visual: "🎓",
+          choices: [
+            choice("復習して安全意識UP", "評価+ / 体力-", {
+              evalScore: 3, hp: -4, happiness: 2, craftExp: 5,
+              log: "安全講習の復習をした。", bubble: "基本が大事だ"
+            }),
+            choice("今日はパス", "", { happiness: 0, log: "講習はスキップした。", bubble: "現場優先かな" })
+          ]
+        };
+      }
+      const edu = pick(left);
+      return {
+        kind: "edu",
+        badge: "特別教育",
+        emoji: "🎓",
+        title: `${edu.name}の案内が来た`,
+        body: `受講すると月給+${edu.salary}万。土日が潰れるが？`,
+        visual: "📘",
+        choices: [
+          choice("受講する！", `月給+${edu.salary}万 / 資金-2 / 体力-`, {
+            specialEduId: edu.id, cash: -2, hp: -8,
+            bubble: "資格は武器だ！"
+          }),
+          choice("今は見送る", "", { log: "特別教育は見送り。", bubble: "タイミングを見てから" })
+        ]
+      };
+    }
+
+    if (key === "cm_study") {
+      const study = state.certs.cmStudy || 0;
+      if (!state.certs.cm2 && study >= 3) {
+        return {
+          kind: "cm_exam",
+          badge: "試験",
+          emoji: "📝",
+          title: "2級施工管理技士の受験チャンス！",
+          body: "勉強の積み重ねが実を結ぶか？",
+          visual: "🎓",
+          choices: [
+            choice("受験する！", "合格で月給+5万", {
+              takeCm2: true, cash: -3, hp: -6, happiness: 2,
+              bubble: "2級、取れたぞ！"
+            }),
+            choice("もう少し準備する", "勉強+1", {
+              cmStudy: 1, cash: -1, log: "受験は延期して勉強継続。", bubble: "確実に取ろう"
+            })
+          ]
+        };
+      }
+      if (state.certs.cm2 && !state.certs.cm1 && study >= 6) {
+        return {
+          kind: "cm_exam",
+          badge: "試験",
+          emoji: "📝",
+          title: "1級施工管理技士の受験チャンス！",
+          body: "難関だが、取れば給与が大きく跳ねる。",
+          visual: "🏆",
+          choices: [
+            choice("勝負で受験！", "合格で月給大幅UP", {
+              takeCm1: true, cash: -5, hp: -10,
+              bubble: "1級だ…！世界が変わった"
+            }),
+            choice("準備不足なので延期", "勉強+", {
+              cmStudy: 1, log: "1級受験は温存。", bubble: "もう一押しだ"
+            })
+          ]
+        };
+      }
+      return {
+        kind: "cm_study",
+        badge: "勉強",
+        emoji: "📚",
+        title: "施工管理の勉強会／通信講座",
+        body: `累計勉強カウント：${study}（2級目安3／1級目安6）`,
+        visual: "📖",
+        choices: [
+          choice("ガッツリ勉強する", "勉強+2 / 体力- / 資金-1", {
+            cmStudy: 2, hp: -10, cash: -1, happiness: 1,
+            log: "施工管理の勉強を進めた。", bubble: "条文が頭に入ってきた"
+          }),
+          choice("軽めにテキストを読む", "勉強+1", {
+            cmStudy: 1, hp: -4,
+            log: "少しだけ勉強した。", bubble: "コツコツが正義"
+          })
+        ]
+      };
+    }
+
+    if (key === "pet" && !state.assets.dog) {
+      return {
+        kind: "pet",
+        badge: "イベント",
+        emoji: "🐕",
+        title: "保護犬の譲渡会を見つけた",
+        body: "飼うと毎月の世話代がかかるが、幸福度は上がりやすい。",
+        visual: "🐶",
+        choices: [
+          choice("迎える！", "幸福++ / 生活費+1/月", {
+            dog: true, cash: -3, happiness: 10, livingCost: 1,
+            log: "【家族】犬を迎えた！", bubble: "ワン！最高だ"
+          }),
+          choice("今は我慢", "", { happiness: 1, log: "ペットは見送り。", bubble: "いつか飼いたい" })
+        ]
+      };
+    }
+    if (key === "pet" && state.assets.dog) {
+      return {
+        kind: "pet",
+        badge: "イベント",
+        emoji: "🐕",
+        title: "愛犬との時間",
+        body: "散歩？それとも病院？",
+        visual: "🐾",
+        choices: [
+          choice("長く散歩する", "幸福+ / 体力+", {
+            happiness: 4, hp: 6, log: "犬と散歩してリフレッシュ。", bubble: "いい運動だ"
+          }),
+          choice("健診に連れていく", "資金-2 / 安心", {
+            cash: -2, happiness: 3, log: "愛犬の健診へ。", bubble: "元気でいてくれ"
+          })
+        ]
+      };
+    }
+
+    if (key === "travel") {
+      return {
+        kind: "travel",
+        badge: "イベント",
+        emoji: "✈️",
+        title: "旅行のチラシが目に入った",
+        body: "思い切って行く？",
+        visual: "🧳",
+        choices: [
+          choice("国内旅行へ！", "幸福++ / 資金-6 / 体力+", {
+            cash: -6, happiness: 10, hp: 12, stress: -10,
+            log: "旅行で英気を養った！", bubble: "旅はいいな"
+          }),
+          choice("近場の温泉だけ", "幸福+ / 資金-3", {
+            cash: -3, happiness: 5, hp: 15,
+            log: "温泉でほぐれた。", bubble: "肩が軽い"
+          }),
+          choice("家で安静", "体力+", { hp: 8, happiness: 1, log: "旅行は我慢。", bubble: "節約旅だ" })
+        ]
+      };
+    }
+
+    if (key === "hobby") {
+      return {
+        kind: "hobby",
+        badge: "イベント",
+        emoji: "🎸",
+        title: "新しい趣味を始める？",
+        body: "週末の過ごし方が変わりそう。",
+        visual: "🎨",
+        choices: [
+          choice("始める（道具を買う）", "幸福+ / 資金-3", {
+            cash: -3, happiness: 6, stress: -6,
+            log: "新しい趣味を始めた！", bubble: "楽しい！"
+          }),
+          choice("無料の範囲で楽しむ", "幸福+", {
+            happiness: 3, log: "お金をかけず趣味時間。", bubble: "散歩も趣味だ"
+          })
+        ]
+      };
+    }
+
+    if (key === "drama" && !state.assets.drama) {
+      return {
+        kind: "drama",
+        badge: "イベント",
+        emoji: "📺",
+        title: "海外ドラマにハマりそう…",
+        body: "サブスクで毎月+1万かかるが、幸福度はじわっと上がる。",
+        visual: "🎬",
+        choices: [
+          choice("ハマる！（月+1万）", "継続課金 / 幸福+", {
+            drama: true, happiness: 4,
+            log: "【趣味】海外ドラマ沼に突入（生活費+1万/月）", bubble: "次の話が気になる…"
+          }),
+          choice("見ない", "", { log: "サブスクは契約しなかった。", bubble: "寝る時間が大事" })
+        ]
+      };
+    }
+    if (key === "drama") {
+      return {
+        kind: "drama",
+        badge: "イベント",
+        emoji: "📺",
+        title: "今夜もドラマが気になる",
+        body: "見ると眠いが幸福。",
+        visual: "🍿",
+        choices: [
+          choice("一気見する", "幸福+ / 体力-", {
+            happiness: 3, hp: -4, log: "ドラマで夜ふかし。", bubble: "あと1話だけ…"
+          }),
+          choice("解約して寝る", "月の+1万を解除", {
+            drama: false, happiness: -1, hp: 8,
+            log: "ドラマサブスクを解約した。", bubble: "睡眠優先！"
+          })
+        ]
+      };
+    }
+
+    if (key === "care") {
+      if (!state.careGiving) {
+        return {
+          kind: "care",
+          badge: "イベント",
+          emoji: "🧓",
+          title: "実家から連絡…親のサポートが必要そう",
+          body: "仕送りや帰省の負担が増えるかも。",
+          visual: "📞",
+          choices: [
+            choice("介護・仕送りを引き受ける", "生活費+3/月 / 幸福は複雑", {
+              careGiving: true, happiness: 2, stress: 5,
+              log: "【家族】親のサポートを始めた（生活費+3万/月）", bubble: "家族だもんな"
+            }),
+            choice("今は金銭だけ少し助ける", "資金-4", {
+              cash: -4, happiness: 1,
+              log: "仕送りを一度だけ送った。", bubble: "できる範囲で"
+            })
+          ]
+        };
+      }
+      return {
+        kind: "care",
+        badge: "イベント",
+        emoji: "🧓",
+        title: "実家への帰省",
+        body: "顔を見せると安心される。",
+        visual: "🚄",
+        choices: [
+          choice("帰省する", "資金-3 / 幸福+", {
+            cash: -3, happiness: 4, stress: -3,
+            log: "実家へ帰省して親を安心させた。", bubble: "元気そうでよかった"
+          }),
+          choice("電話で済ませる", "ストレス微増", {
+            stress: 2, happiness: 1, log: "電話で近況報告。", bubble: "また行くよ"
+          })
+        ]
+      };
+    }
+
+    // fallback
+    return buildRestEvent(state);
+  }
+
+  function pickEventForTile(state, tile) {
+    ensureLifeState(state);
+    if (!tile) return buildWorkEvent(state);
+    if (tile.type === "blue") return buildWorkEvent(state);
+    if (tile.type === "green") return buildRestEvent(state);
+    if (tile.type === "red") return buildHappenEvent(state);
+    return buildLifeEvent(state);
+  }
+
+  function endingSummary(state) {
+    ensureLifeState(state);
+    const family = state.married
+      ? `配偶者あり${state.children.length ? `・子ども${state.children.length}人` : ""}`
+      : "独身";
+    const assets = [
+      state.assets.house >= 3 ? "マイホーム" : null,
+      state.assets.car >= 2 ? "愛車" : null,
+      state.assets.dog ? "愛犬" : null
+    ].filter(Boolean).join("／") || "特になし";
+    const certs = [
+      ...Object.keys(state.certs.special || {}).map(id => {
+        const e = SPECIAL_EDU.find(x => x.id === id);
+        return e ? e.name : id;
+      }),
+      state.certs.cm2 ? "2級施工管理技士" : null,
+      state.certs.cm1 ? "1級施工管理技士" : null
+    ].filter(Boolean).join("、") || "なし";
+
+    let rank = "C";
+    if (state.happiness >= 85) rank = "S";
+    else if (state.happiness >= 70) rank = "A";
+    else if (state.happiness >= 55) rank = "B";
+    else if (state.happiness >= 40) rank = "C";
+    else if (state.happiness >= 25) rank = "D";
+    else rank = "E";
+
+    return {
+      rank,
+      text:
+        `幸福度：${state.happiness}/100（ランク ${rank}）\n` +
+        `最終立場：${state.roleLabel}\n` +
+        `現預金：${state.cash}万円／月給：${state.baseSalary}万\n` +
+        `家族：${family}\n` +
+        `資産：${assets}\n` +
+        `資格：${certs}`
+    };
+  }
+
+  global.LifeSystem = {
+    SPECIAL_EDU,
+    ensureLifeState,
+    generateLifeTiles,
+    applyMonthlyEconomy,
+    applyEffect,
+    pickEventForTile,
+    endingSummary,
+    totalLoanPayment,
+    totalLoanRemain,
+    addHappy,
+    monthsMarried
+  };
+})(typeof window !== "undefined" ? window : globalThis);
