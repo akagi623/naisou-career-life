@@ -68,78 +68,14 @@ if (window.visualViewport) {
 document.addEventListener("DOMContentLoaded", fitAppToViewport);
 
 // ==================== BGM / SE / タップエフェクト ====================
-const BGM_VOL_KEY = "naisou_bgm_vol";
-const BGM_MUTE_KEY = "naisou_bgm_mute";
-let bgmVolume = 0.35;
-let bgmMuted = false;
-let bgmPrefsLoaded = false;
-
-function loadBgmPrefs() {
-  if (bgmPrefsLoaded) return;
-  const savedVol = localStorage.getItem(BGM_VOL_KEY);
-  if (savedVol !== null) {
-    const n = Number(savedVol);
-    if (!Number.isNaN(n)) bgmVolume = Math.min(1, Math.max(0, n / 100));
-  }
-  bgmMuted = localStorage.getItem(BGM_MUTE_KEY) === "1";
-  bgmPrefsLoaded = true;
-}
-
-function applyBgmAudio() {
-  const bgm = document.getElementById("bgm");
-  if (!bgm) return;
-  bgm.volume = bgmMuted ? 0 : bgmVolume;
-}
-
-function syncBgmUi() {
-  const btn = document.getElementById("bgm-mute-btn");
-  const slider = document.getElementById("bgm-volume");
-  const pct = document.getElementById("bgm-vol-pct");
-  const volPct = Math.round(bgmVolume * 100);
-  if (slider) slider.value = String(volPct);
-  if (pct) pct.textContent = `${volPct}%`;
-  if (btn) {
-    const mutedNow = bgmMuted || bgmVolume === 0;
-    btn.textContent = mutedNow ? "解除" : "消音";
-    btn.classList.toggle("is-muted", mutedNow);
-  }
-}
-
-function placeBgmDock() {
-  const dock = document.getElementById("bgm-dock");
-  if (!dock) return;
-  const main = document.getElementById("screen-main");
-  const slot = document.getElementById("bgm-dock-slot");
-  const app = document.getElementById("app");
-  if (main && main.classList.contains("active") && slot) {
-    slot.appendChild(dock);
-  } else if (app && dock.parentElement !== app) {
-    app.appendChild(dock);
-  }
-}
-
-function showBgmDock() {
-  const dock = document.getElementById("bgm-dock");
-  const app = document.getElementById("app");
-  if (dock) dock.classList.add("visible");
-  if (app) app.classList.add("bgm-on");
-  placeBgmDock();
-  syncBgmUi();
-}
-
-function hideBgmDock() {
-  const dock = document.getElementById("bgm-dock");
-  const app = document.getElementById("app");
-  if (dock) dock.classList.remove("visible");
-  if (app) app.classList.remove("bgm-on");
-}
+// iOS等ではHTMLのvolume操作が効かないため、UIは置かず端末音量に任せる
+const BGM_PLAY_VOL = 0.35;
+const SE_PLAY_VOL = 0.42;
 
 function startBgm() {
-  loadBgmPrefs();
-  applyBgmAudio();
-  showBgmDock();
   const bgm = document.getElementById("bgm");
   if (!bgm) return;
+  try { bgm.volume = BGM_PLAY_VOL; } catch (_) {}
   const playPromise = bgm.play();
   if (playPromise && typeof playPromise.catch === "function") {
     playPromise.catch(() => {});
@@ -151,36 +87,13 @@ function stopBgm() {
   if (!bgm) return;
   bgm.pause();
   bgm.currentTime = 0;
-  hideBgmDock();
-}
-
-function setBgmVolume(val) {
-  loadBgmPrefs();
-  bgmVolume = Math.min(1, Math.max(0, Number(val) / 100));
-  localStorage.setItem(BGM_VOL_KEY, String(Math.round(bgmVolume * 100)));
-  if (bgmVolume > 0 && bgmMuted) {
-    bgmMuted = false;
-    localStorage.setItem(BGM_MUTE_KEY, "0");
-  }
-  applyBgmAudio();
-  syncBgmUi();
-}
-
-function toggleBgmMute() {
-  loadBgmPrefs();
-  bgmMuted = !bgmMuted;
-  localStorage.setItem(BGM_MUTE_KEY, bgmMuted ? "1" : "0");
-  applyBgmAudio();
-  syncBgmUi();
 }
 
 function playSelectSe() {
-  loadBgmPrefs();
-  if (bgmMuted) return;
   const base = document.getElementById("se-select");
   if (!base) return;
   const se = base.cloneNode(true);
-  se.volume = Math.min(1, Math.max(0.08, bgmVolume * 0.85 + 0.12));
+  try { se.volume = SE_PLAY_VOL; } catch (_) {}
   se.play().catch(() => {});
   se.addEventListener("ended", () => se.remove());
   setTimeout(() => se.remove(), 2000);
@@ -1411,7 +1324,6 @@ function showMainScreen() {
 function switchScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
-  placeBgmDock();
 }
 
 function getRank(val) {

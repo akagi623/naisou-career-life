@@ -74,20 +74,31 @@
     background: rgba(15,23,42,0.94); color: #fff8e8;
     font-size: 16px; font-weight: 800; text-align: center; padding: 28px;
   }
-  /* 診断などイントロ：縦スクロール */
+  /* 診断：1画面に収める（スクロールなし） */
   body.mobile-ui #screen-intro.screen.active {
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+    gap: 0;
   }
-  body.mobile-ui .title-hero { padding: 18px 12px; margin-bottom: 10px; border-radius: 16px; }
-  body.mobile-ui .title-hero h1 { font-size: 18px; }
-  body.mobile-ui .title-hero p { font-size: 11px; }
-  body.mobile-ui .card-box { padding: 12px; margin-bottom: 10px; }
-  body.mobile-ui .intro-hero-row { flex-direction: column; align-items: center; }
-  body.mobile-ui .intro-hero-preview { width: 120px; min-height: 150px; }
-  /* メイン：上ステータス → 中央盤面 → 下手札 */
-  body.mobile-ui #screen-main.stage-layout {
+  body.mobile-ui .title-hero { padding: 14px 10px; margin-bottom: 8px; border-radius: 14px; }
+  body.mobile-ui .title-hero h1 { font-size: 17px; }
+  body.mobile-ui .title-hero p { font-size: 10px; line-height: 1.35; }
+  body.mobile-ui .title-hero br { display: none; }
+  body.mobile-ui #screen-intro .card-box { padding: 10px; margin-bottom: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.mobile-ui #screen-intro .choice-btn { padding: 9px 10px; margin-bottom: 6px; font-size: 12px; }
+  body.mobile-ui #screen-intro .btn { padding: 11px 12px; }
+  body.mobile-ui .intro-hero-row { flex-direction: row; align-items: stretch; gap: 10px; margin-bottom: 0; }
+  body.mobile-ui .intro-hero-preview { width: 72px; min-height: 96px; }
+  body.mobile-ui .intro-hero-preview svg { max-height: 110px; }
+  body.mobile-ui #intro-company-box .choice-btn { padding: 7px 8px; margin-bottom: 5px; }
+  body.mobile-ui #intro-company-box .choice-btn > div:first-child { font-size: 12px; }
+  body.mobile-ui #intro-company-box .choice-btn > div:last-child { font-size: 10px; }
+  body.mobile-ui #quiz-choices { overflow-y: auto; min-height: 0; flex: 1; }
+  body.mobile-ui #intro-quiz-box { overflow: hidden; }
+  body.mobile-ui .sound-notice { font-size: 10px; padding: 6px 8px; margin-bottom: 8px; }
+  /* メイン：上ステータス → 中央盤面 → 下手札（active時のみ表示） */
+  body.mobile-ui #screen-main.stage-layout.active {
     display: flex;
     flex-direction: column;
   }
@@ -167,14 +178,6 @@
   body.mobile-ui .hand-card-mid { padding: 6px; }
   body.mobile-ui .hand-card-mid .card-title { font-size: 11px; }
   body.mobile-ui .hand-card-foot { font-size: 9px; padding: 3px 4px; }
-  body.mobile-ui .bgm-dock {
-    width: min(200px, calc(100% - 16px)) !important;
-  }
-  body.mobile-ui #app.bgm-on:has(#screen-intro.active) > #bgm-dock {
-    top: calc(8px + env(safe-area-inset-top, 0px));
-    right: 8px;
-    width: 150px;
-  }
   body.mobile-ui #modal-event .modal-card,
   body.mobile-ui #modal-celebrate .modal-card {
     max-width: calc(100vw - 20px);
@@ -198,6 +201,13 @@
   }
   .screen { display: none; flex-direction: column; flex: 1; padding: 14px; overflow-y: auto; }
   .screen.active { display: flex; }
+  #screen-intro.screen.active {
+    overflow: hidden;
+    justify-content: center;
+    gap: 0;
+  }
+  #screen-intro .title-hero { flex-shrink: 0; }
+  #screen-intro .card-box { flex-shrink: 1; min-height: 0; }
 
   /* 共通ボタン・カード */
   .card-box {
@@ -262,68 +272,17 @@
     padding: 6px 9px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer;
   }
 
-  /* BGM：左HUD下のコンパクトバー */
-  #app.bgm-on #screen-main { padding-bottom: 0; }
-  .bgm-dock {
-    display: none;
-    position: relative;
-    z-index: 25;
-    align-items: center;
-    gap: 6px;
-    color: #0f172a;
-    width: 100%;
-    background: rgba(255,255,255,0.92);
-    border: 2px solid #0f172a;
+  .sound-notice {
+    background: #fff7ed;
+    border: 2px solid #fdba74;
     border-radius: 12px;
-    box-shadow: 0 3px 0 #0f172a;
-    padding: 4px 8px;
-    box-sizing: border-box;
-  }
-  .bgm-dock.visible { display: flex; }
-  .bgm-dock .bgm-mute-btn {
-    min-width: 44px; padding: 4px 8px; font-size: 10px;
-    background: #fbbf24; color: #0f172a; border: 2px solid #0f172a;
-  }
-  .bgm-dock .bgm-vol-label { font-size: 9px; color: #475569; font-weight: 800; }
-  .bgm-dock .bgm-vol-label span:last-child { color: #0f172a; }
-  .bgm-dock .bgm-credit {
-    font-size: 8px; opacity: 0.75; margin-top: 0; color: #64748b; white-space: nowrap;
-  }
-  .bgm-mute-btn {
-    flex-shrink: 0;
-    background: #ffd23f;
-    color: #2a2118;
-    border: 2px solid #2a2118;
-    border-radius: 10px;
-    padding: 6px 10px;
-    font-size: 11px;
-    font-weight: 800;
-    cursor: pointer;
-    min-width: 64px;
-  }
-  .bgm-mute-btn.is-muted {
-    background: #6b5a48;
-    color: #fff8e8;
-    border-color: #2a2118;
-  }
-  .bgm-vol-wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .bgm-vol-label {
-    font-size: 10px;
-    font-weight: 800;
-    opacity: 0.9;
-    display: flex;
-    justify-content: space-between;
-  }
-  .bgm-volume {
-    width: 100%;
-    accent-color: #ffd23f;
-    cursor: pointer;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #9a3412;
+    line-height: 1.45;
+    text-align: center;
   }
 
   /* タップ火花エフェクト */
@@ -1019,13 +978,6 @@
     100% { transform: translateY(360px) rotate(520deg); opacity:0.2; }
   }
 
-  /* intro中はBGMバーを画面右上の小さく */
-  #app.bgm-on:has(#screen-intro.active) > #bgm-dock {
-    position: absolute;
-    top: 10px; right: 10px; left: auto;
-    bottom: auto; width: 168px; z-index: 60;
-  }
-
   @media (max-width: 900px) {
     .hud-goal { display: none; }
     .cards-row { gap: 8px; }
@@ -1047,6 +999,7 @@
     </div>
 
     <div id="intro-start-box" class="card-box">
+      <div class="sound-notice" role="note" style="margin-bottom:10px;">🔊 音量にご注意ください。BGM／効果音が流れます（端末の音量ボタンで調整）。</div>
       <div style="font-size:14px;font-weight:800;margin-bottom:6px;">まずはあなたの生い立ちを教えてください</div>
       <p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin-bottom:12px;">
         最初に性別を選び、幼少期〜高校までの10問に答えると気質が決まります。主人公の見た目は建設職人キャラ4体から性別に合わせてランダムに決まります。
@@ -1170,7 +1123,6 @@
             </div>
           </div>
         </div>
-        <div id="bgm-dock-slot"></div>
       </div>
       <div class="hud-goal">
         <div class="g1">🎯 目標：一人前→独立・マイホーム</div>
@@ -1252,19 +1204,6 @@
 
       <div class="sec-title">コミュニケーション・管理・経営スキル</div>
       <div id="status-career-bars"></div>
-    </div>
-  </div>
-
-  <!-- BGM：ゲーム中は左HUD下スロットへ移動、診断中は右上に浮遊 -->
-  <div id="bgm-dock" class="bgm-dock" aria-label="BGM設定">
-    <button type="button" id="bgm-mute-btn" class="bgm-mute-btn" onclick="toggleBgmMute()">消音</button>
-    <div class="bgm-vol-wrap">
-      <div class="bgm-vol-label">
-        <span>BGM</span>
-        <span id="bgm-vol-pct">35%</span>
-      </div>
-      <input id="bgm-volume" class="bgm-volume" type="range" min="0" max="100" value="35" oninput="setBgmVolume(this.value)" />
-      <div class="bgm-credit">BGM・SE：魔王魂</div>
     </div>
   </div>
 
