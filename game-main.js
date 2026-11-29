@@ -1,19 +1,62 @@
 // ==================== スマホ横画面フィット ====================
+function isMobilePlaySurface() {
+  const ua = navigator.userAgent || "";
+  const touchUa = /iPhone|iPad|iPod|Android|Mobile/i.test(ua);
+  const coarse = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  const shortLandscape = window.matchMedia && window.matchMedia("(orientation: landscape) and (max-height: 560px)").matches;
+  return touchUa || coarse || shortLandscape;
+}
+
 function fitAppToViewport() {
   const root = document.documentElement;
+  const app = document.getElementById("app");
+  const body = document.body;
   const vv = window.visualViewport;
-  const w = Math.max(320, Math.floor((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth));
-  const h = Math.max(180, Math.floor((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight));
+  const w = Math.max(280, Math.floor((vv && vv.width) || window.innerWidth || root.clientWidth));
+  const h = Math.max(160, Math.floor((vv && vv.height) || window.innerHeight || root.clientHeight));
+  const left = Math.floor((vv && vv.offsetLeft) || 0);
+  const top = Math.floor((vv && vv.offsetTop) || 0);
   root.style.setProperty("--vvw", `${w}px`);
   root.style.setProperty("--vvh", `${h}px`);
+  if (!app || !body) return;
+
+  if (isMobilePlaySurface()) {
+    // iPhone等：見える領域をそのまま全面使用（小さくならない／切れない）
+    body.classList.add("mobile-fill");
+    app.style.position = "fixed";
+    app.style.left = `${left}px`;
+    app.style.top = `${top}px`;
+    app.style.width = `${w}px`;
+    app.style.height = `${h}px`;
+    app.style.maxWidth = "none";
+    app.style.maxHeight = "none";
+    app.style.margin = "0";
+    app.style.transform = "none";
+  } else {
+    body.classList.remove("mobile-fill");
+    app.style.position = "";
+    app.style.left = "";
+    app.style.top = "";
+    app.style.width = "";
+    app.style.height = "";
+    app.style.maxWidth = "";
+    app.style.maxHeight = "";
+    app.style.margin = "";
+    app.style.transform = "";
+  }
 }
 fitAppToViewport();
 window.addEventListener("resize", fitAppToViewport);
-window.addEventListener("orientationchange", () => setTimeout(fitAppToViewport, 120));
+window.addEventListener("orientationchange", () => {
+  setTimeout(fitAppToViewport, 50);
+  setTimeout(fitAppToViewport, 250);
+  setTimeout(fitAppToViewport, 600);
+});
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", fitAppToViewport);
   window.visualViewport.addEventListener("scroll", fitAppToViewport);
 }
+document.addEventListener("DOMContentLoaded", fitAppToViewport);
 
 // ==================== BGM / SE / タップエフェクト ====================
 const BGM_VOL_KEY = "naisou_bgm_vol";

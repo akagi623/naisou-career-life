@@ -37,13 +37,8 @@
     color: var(--text-main);
     display: flex; justify-content: center; align-items: center;
     min-height: 100vh; min-height: 100dvh; min-height: 100svh;
-    padding:
-      env(safe-area-inset-top, 0px)
-      env(safe-area-inset-right, 0px)
-      env(safe-area-inset-bottom, 0px)
-      env(safe-area-inset-left, 0px);
   }
-  /* 画面内に16:9を「収める」（幅優先で高さが溢れない） */
+  /* PC：16:9 を画面内に収める */
   #app {
     width: min(var(--vvw), calc(var(--vvh) * 16 / 9), 1280px);
     height: min(var(--vvh), calc(var(--vvw) * 9 / 16));
@@ -57,8 +52,52 @@
     border: 4px solid #0f172a;
     box-shadow: 0 25px 60px -15px rgba(0,0,0,0.55);
   }
+  /* スマホ／タッチ：見える領域をそのまま全面使用（16:9固定しない） */
+  body.mobile-fill {
+    background: #0f172a !important;
+    padding: 0 !important;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  body.mobile-fill #app {
+    border-radius: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    max-width: none !important;
+    max-height: none !important;
+  }
+  body.mobile-fill .play-hud { padding: 4px 6px 0; gap: 4px; }
+  body.mobile-fill .hud-left-col { min-width: 0; flex: 0 1 210px; }
+  body.mobile-fill .hud-card { padding: 4px 6px; border-width: 2px; box-shadow: 0 2px 0 #0f172a; }
+  body.mobile-fill .hud-face { width: 36px; height: 36px; }
+  body.mobile-fill .hud-goal { display: none; }
+  body.mobile-fill .hud-money-val { font-size: 13px; }
+  body.mobile-fill .partner-meta { display: none; }
+  body.mobile-fill .icon-btn.dark { min-width: 40px; padding: 6px 4px; font-size: 10px; }
+  body.mobile-fill .play-dock { padding: 2px 6px 4px; }
+  body.mobile-fill .dock-head { margin-bottom: 2px; font-size: 10px; }
+  body.mobile-fill .action-card.hand-card {
+    min-height: 72px; height: 72px;
+    border-width: 2px; box-shadow: 0 3px 0 #0f172a;
+  }
+  body.mobile-fill .hand-card-top { padding: 3px 6px; }
+  body.mobile-fill .hand-card-mid { padding: 4px 6px; }
+  body.mobile-fill .hand-card-mid .card-title { font-size: 10px; }
+  body.mobile-fill .hand-card-foot { padding: 2px 4px; font-size: 8px; }
+  body.mobile-fill .hand-steps .n { font-size: 14px; }
+  body.mobile-fill .guide-chip { font-size: 9px; padding: 2px 8px; bottom: 2px; left: 6px; }
+  body.mobile-fill .player-piece { width: 64px; height: 90px; }
+  body.mobile-fill .board-tile-slot { width: 58px; height: 40px; }
+  body.mobile-fill .board-tile-face .lab { font-size: 8px; }
+  body.mobile-fill .board-tile-face .ico { font-size: 12px; }
+  body.mobile-fill .bgm-dock { transform: scale(0.9); transform-origin: left top; }
+  body.mobile-fill #modal-event .modal-card,
+  body.mobile-fill #modal-celebrate .modal-card {
+    max-height: 92dvh; max-height: 92svh; overflow-y: auto;
+  }
   @media (max-aspect-ratio: 5/4) {
-    body::before {
+    body:not(.mobile-fill)::before,
+    body.mobile-fill.force-portrait-warn::before {
       content: "横向き（ランドスケープ）で遊んでください";
       position: fixed; inset: 0; z-index: 9999;
       display: flex; align-items: center; justify-content: center;
@@ -66,24 +105,9 @@
       font-size: 16px; font-weight: 800; text-align: center; padding: 24px;
     }
   }
-  /* スマホ横：枠を薄くして実表示領域いっぱいに */
-  @media (orientation: landscape) and (max-height: 520px) {
-    body { background: #0f172a !important; }
-    #app {
-      border-radius: 0;
-      border-width: 0;
-      box-shadow: none;
-      width: min(var(--vvw), calc(var(--vvh) * 16 / 9));
-      height: min(var(--vvh), calc(var(--vvw) * 9 / 16));
-    }
-    .play-hud { padding: 6px 8px 0; gap: 6px; }
-    .hud-left-col { min-width: 0; flex: 0 1 240px; }
-    .hud-player { min-width: 0; padding: 4px 6px; }
-    .hud-face { width: 40px; height: 40px; }
-    .play-dock { padding: 4px 8px 6px; }
-    .action-card.hand-card { min-height: 96px; height: 96px; }
-    .hand-card-mid .card-title { font-size: 10px; }
-    .guide-chip { font-size: 10px; padding: 3px 8px; bottom: 4px; left: 8px; }
+  /* スマホ縦のときだけ注意（横では出さない） */
+  @media (orientation: landscape) {
+    body::before { display: none !important; }
   }
   .screen { display: none; flex-direction: column; flex: 1; padding: 14px; overflow-y: auto; }
   .screen.active { display: flex; }
