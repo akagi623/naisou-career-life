@@ -151,33 +151,19 @@
     gap: 4px;
   }
   body.mobile-ui .dock-head .hint { display: none; }
-  body.mobile-ui .cards-row {
-    display: flex;
-    grid-template-columns: none;
-    gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    padding: 8px 2px 10px;
-    align-items: stretch;
+  body.mobile-ui .dice-stage {
+    gap: 10px;
+    padding: 4px 0 2px;
   }
-  body.mobile-ui .action-card.hand-card {
-    flex: 0 0 42%;
-    width: 42%;
+  body.mobile-ui .dice-click-area {
+    width: 84px;
+    height: 84px;
+  }
+  body.mobile-ui .dice-roll-btn {
     min-width: 140px;
-    max-width: 180px;
-    min-height: 110px;
-    height: 110px;
-    border-width: 2px;
-    box-shadow: 0 4px 0 #0f172a;
+    padding: 10px 14px;
+    font-size: 13px;
   }
-  body.mobile-ui .action-card.hand-card:hover {
-    transform: translateY(-6px) scale(1.02) !important;
-  }
-  body.mobile-ui .hand-card-top { padding: 4px 6px; }
-  body.mobile-ui .hand-card-mid { padding: 6px; }
-  body.mobile-ui .hand-card-mid .card-title { font-size: 11px; }
-  body.mobile-ui .hand-card-foot { font-size: 9px; padding: 3px 4px; }
   body.mobile-ui #modal-event .modal-card,
   body.mobile-ui #modal-celebrate .modal-card {
     max-width: calc(100vw - 20px);
@@ -900,69 +886,134 @@
     box-shadow: 0 1px 0 rgba(0,0,0,0.15);
   }
   .dock-head .hint { color: #cbd5e1; font-weight: 700; }
-  .dock-shuffle {
-    background: rgba(255,255,255,0.1); border: 1px solid rgba(251,191,36,0.45);
-    color: #fcd34d; border-radius: 8px; padding: 3px 10px;
-    font-size: 11px; font-weight: 800; cursor: pointer;
+  .dice-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 8px 4px 4px;
+    flex-wrap: wrap;
   }
-  .dock-shuffle:hover { background: rgba(255,255,255,0.2); }
-  .cards-row {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
-    align-items: end;
-    padding-top: 6px;
+  .dice-click-area {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
   }
-  .action-card.hand-card {
-    background: #fff; border: 3px solid #0f172a; border-radius: 16px;
-    padding: 0; overflow: hidden; margin: 0; width: 100%;
-    min-height: 138px; height: 138px;
-    box-shadow: 0 6px 0 #0f172a;
-    display: flex; flex-direction: column;
-    transform-origin: bottom center;
-    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease, filter 0.2s ease;
-    cursor: pointer; text-align: left; font: inherit; color: inherit;
+  .dice-click-area.is-busy {
+    cursor: default;
+    pointer-events: none;
+    opacity: 0.85;
   }
-  .action-card.hand-card:hover {
-    transform: translateY(-22px) scale(1.07) rotate(0deg) !important;
-    z-index: 40;
-    box-shadow: 0 20px 30px -8px rgba(15,23,42,0.45), 0 0 0 3px #facc15;
+  .dice-ground-shadow {
+    position: absolute;
+    bottom: 4px;
+    width: 56px;
+    height: 14px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.3);
   }
-  .action-card.hand-card:active {
-    transform: translateY(-10px) scale(1.02) !important;
+  #diceShockwave {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 80px;
+    height: 80px;
+    border-radius: 9999px;
+    border: 4px solid #FACC15;
+    pointer-events: none;
+    box-sizing: border-box;
   }
-  .hand-card-top {
-    padding: 7px 8px; color: #0f172a; font-weight: 900;
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 2px solid #0f172a; flex-shrink: 0;
+  #svgDiceWrapper {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 10;
   }
-  .hand-card-top.blue { background: linear-gradient(90deg, #0ea5e9, #2563eb); color: #fff; }
-  .hand-card-top.red { background: linear-gradient(90deg, #fb7185, #e11d48); color: #fff; }
-  .hand-card-top.yellow { background: linear-gradient(90deg, #fde047, #f59e0b); }
-  .hand-card-top.green { background: linear-gradient(90deg, #34d399, #059669); color: #fff; }
-  .hand-card-top.purple { background: linear-gradient(90deg, #c084fc, #7c3aed); color: #fff; }
-  .hand-steps {
-    display: flex; align-items: baseline; gap: 2px;
-    background: #fff; border: 2px solid #0f172a; border-radius: 10px;
-    padding: 2px 8px; color: #0f172a; box-shadow: 0 1px 0 rgba(0,0,0,0.08);
+  #svgDice {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 6px 6px rgba(15,23,42,0.3));
   }
-  .hand-steps .n { font-size: 18px; font-weight: 900; line-height: 1; }
-  .hand-steps .u { font-size: 10px; font-weight: 900; }
-  .hand-card-mid {
-    flex: 1; padding: 8px 10px;
-    display: flex; align-items: center;
-    background: linear-gradient(180deg, #fff, #f8fafc);
+  #diceResultBadge {
+    display: none;
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    z-index: 20;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: #FACC15;
+    border: 3px solid #0F172A;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 16px;
+    color: #0F172A;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
   }
-  .hand-card-mid .card-title {
-    font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.25;
-    margin: 0;
+  @keyframes diceTossAndRoll {
+    0%   { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    12%  { transform: translateY(6px) rotate(-12deg) scale(1.12, 0.88); }
+    35%  { transform: translateY(-68px) rotate(160deg) scale(0.95, 1.05); }
+    60%  { transform: translateY(-42px) rotate(320deg) scale(1.04, 0.96); }
+    80%  { transform: translateY(-6px) rotate(372deg) scale(1.08, 0.92); }
+    92%  { transform: translateY(-14px) rotate(356deg) scale(0.98, 1.02); }
+    100% { transform: translateY(0) rotate(360deg) scale(1, 1); }
   }
-  .hand-card-foot {
-    padding: 6px 8px;
-    background: #f1f5f9;
-    border-top: 1px solid #e2e8f0;
-    font-size: 10px; font-weight: 800; color: #475569;
-    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .dice-rolling {
+    transform-origin: 50% 60%;
+    animation: diceTossAndRoll 0.85s cubic-bezier(0.25, 0.85, 0.35, 1) forwards;
+  }
+  @keyframes diceShockwave {
+    0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+    100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+  }
+  .shockwave-active {
+    animation: diceShockwave 0.55s ease-out forwards;
+  }
+  @keyframes resultBadgePop {
+    0%   { transform: scale(0.3) rotate(-15deg); opacity: 0; }
+    65%  { transform: scale(1.2) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .result-pop {
+    animation: resultBadgePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  .dice-roll-btn {
+    width: auto;
+    min-width: 168px;
+    padding: 12px 18px;
+    border: 3px solid #0f172a;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ffe06a, #f0b400);
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 900;
+    box-shadow: 0 4px 0 #0f172a;
+    cursor: pointer;
+  }
+  .dice-roll-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+    box-shadow: 0 2px 0 #0f172a;
+  }
+  .dice-fin-meta {
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 800;
+    opacity: 0.9;
+    min-width: 120px;
+    text-align: center;
   }
   .play-dock .log-list { display: none; }
 
@@ -980,9 +1031,6 @@
 
   @media (max-width: 900px) {
     .hud-goal { display: none; }
-    .cards-row { gap: 8px; }
-    .action-card.hand-card { min-height: 120px; height: 120px; }
-    .hand-card-mid .card-title { font-size: 11px; }
   }
 
 
@@ -1158,7 +1206,7 @@
           <div id="ui-player-inner" class="piece-bounce"></div>
         </div>
       </div>
-      <div class="guide-chip"><span class="ping" aria-hidden="true"></span><span id="ui-guide">下の手札カードを1枚選んでコマを進めよう！</span></div>
+      <div class="guide-chip"><span class="ping" aria-hidden="true"></span><span id="ui-guide">サイコロを振って出た目の分だけ進もう！</span></div>
       <div id="ui-char-row" hidden></div>
       <div id="ui-finance-strip" hidden></div>
     </main>
@@ -1166,13 +1214,35 @@
     <footer class="play-dock">
       <div class="dock-inner">
         <div class="dock-head">
-          <span><span class="badge">🃏 進行手札（5枚）</span> <span class="hint">カードをクリックすると数字分だけマスを進みます</span></span>
-          <span style="display:flex;align-items:center;gap:8px;">
-            <span id="ui-fin-mini" style="opacity:0.85;font-size:10px;"></span>
-            <button type="button" class="dock-shuffle" onclick="shuffleHandCards()">🔄 手札入れ替え (体力-5)</button>
-          </span>
+          <span><span class="badge">🎲 サイコロ進行</span> <span class="hint">サイコロを振ると、出た目のマス数だけコマが進みます</span></span>
         </div>
-        <div id="ui-cards" class="cards-row"></div>
+        <div class="dice-stage">
+          <div id="diceClickArea" class="dice-click-area" onclick="onDiceClick()" role="button" aria-label="サイコロを振る" tabindex="0">
+            <div class="dice-ground-shadow" aria-hidden="true"></div>
+            <div id="diceShockwave"></div>
+            <div id="svgDiceWrapper">
+              <svg id="svgDice" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="60,12 106,36 60,60 14,36" fill="#FFFFFF" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+                <polygon points="14,36 60,60 60,108 14,84" fill="#E2E8F0" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+                <polygon points="60,60 106,36 106,84 60,108" fill="#CBD5E1" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+                <polyline points="17,37 60,59 103,37" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+                <g id="diceTopPips"></g>
+                <g fill="#475569">
+                  <ellipse cx="28" cy="57" rx="4.5" ry="6" transform="rotate(-25 28 57)"/>
+                  <ellipse cx="46" cy="85" rx="4.5" ry="6" transform="rotate(-25 46 85)"/>
+                </g>
+                <g fill="#334155">
+                  <ellipse cx="92" cy="57" rx="4.5" ry="6" transform="rotate(25 92 57)"/>
+                  <ellipse cx="83" cy="72" rx="4.5" ry="6" transform="rotate(25 83 72)"/>
+                  <ellipse cx="74" cy="87" rx="4.5" ry="6" transform="rotate(25 74 87)"/>
+                </g>
+              </svg>
+            </div>
+            <div id="diceResultBadge">1</div>
+          </div>
+          <button type="button" id="diceRollBtn" class="dice-roll-btn" onclick="onDiceClick()">サイコロを振る</button>
+          <span id="ui-fin-mini" class="dice-fin-meta"></span>
+        </div>
         <div class="log-list" id="ui-log"></div>
       </div>
     </footer>

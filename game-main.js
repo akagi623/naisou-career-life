@@ -499,60 +499,126 @@ function runBoardFlipReshuffle(logText, done) {
     const inMs = 420 + Math.max(0, (state.tiles.length - 1) * 48);
     setTimeout(() => {
       state.isBoardFlipping = false;
-      if (guide) guide.textContent = "下の手札カードを1枚選んでコマを進めよう！";
+      if (guide) guide.textContent = "サイコロを振って出た目の分だけ進もう！";
       if (typeof done === "function") done();
     }, inMs);
   }, outMs);
 }
 
-function pickRandomSteps(count, min, max) {
-  const pool = [];
-  for (let n = min; n <= max; n++) pool.push(n);
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, count);
+function generateCards() {
+  // 互換用スタブ（進行はサイコロ）
+  if (state) state.cards = [];
 }
 
-function generateCards() {
-  // 手札は「進むマス数＋到着マスの色」案内。中身のイベントは到着後モーダルで決定
-  const pool = [];
-  const stepChoices = pickRandomSteps(5, 1, 5);
-  const flavor = {
-    blue: {
-      titles: ["現場へ向かう", "仕事の予定を入れる", "工事日程を進める"],
-      reward: "仕事イベント発生"
-    },
-    yellow: {
-      titles: ["週末の予定", "暮らしの用事", "ふとした出来事へ"],
-      reward: "ライフイベント発生"
-    },
-    green: {
-      titles: ["休みを取る", "リフレッシュ日", "オフを確保する"],
-      reward: "休息イベント"
-    },
-    red: {
-      titles: ["予定外の一日", "トラブルの予感", "慌ただしい週"],
-      reward: "ハプニング発生"
-    }
-  };
+function renderDiceFace(num) {
+  const topG = document.getElementById("diceTopPips");
+  if (!topG) return;
 
-  for (let i = 0; i < 5; i++) {
-    const steps = stepChoices[i];
-    const destIdx = (state.pos + steps) % 12;
-    const destTile = state.tiles[destIdx];
-    const f = flavor[destTile.type] || flavor.yellow;
-    pool.push({
-      steps,
-      destTile,
-      title: f.titles[Math.floor(Math.random() * f.titles.length)],
-      desc: `${destTile.label}マスに到着します`,
-      rewardText: f.reward,
-      kind: "move"
-    });
+  if (num === 1) {
+    topG.innerHTML = `
+      <ellipse cx="60" cy="36" rx="13" ry="8" fill="#F43F5E" stroke="#1E293B" stroke-width="2"/>
+      <path d="M 49 35 C 49 25, 71 25, 71 35 Z" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+      <line x1="60" y1="27" x2="60" y2="35" stroke="#FEF08A" stroke-width="2.5"/>
+    `;
+  } else if (num === 2) {
+    topG.innerHTML = `
+      <ellipse cx="44" cy="36" rx="6" ry="3.8" fill="#1E293B"/>
+      <ellipse cx="76" cy="36" rx="6" ry="3.8" fill="#1E293B"/>
+    `;
+  } else if (num === 3) {
+    topG.innerHTML = `
+      <ellipse cx="43" cy="36" rx="5.5" ry="3.5" fill="#1E293B"/>
+      <ellipse cx="60" cy="36" rx="5.5" ry="3.5" fill="#1E293B"/>
+      <ellipse cx="77" cy="36" rx="5.5" ry="3.5" fill="#1E293B"/>
+    `;
+  } else if (num === 4) {
+    topG.innerHTML = `
+      <ellipse cx="60" cy="24" rx="5.5" ry="3.4" fill="#1E293B"/>
+      <ellipse cx="43" cy="36" rx="5.5" ry="3.4" fill="#1E293B"/>
+      <ellipse cx="77" cy="36" rx="5.5" ry="3.4" fill="#1E293B"/>
+      <ellipse cx="60" cy="48" rx="5.5" ry="3.4" fill="#1E293B"/>
+    `;
+  } else if (num === 5) {
+    topG.innerHTML = `
+      <ellipse cx="60" cy="24" rx="5.2" ry="3.2" fill="#1E293B"/>
+      <ellipse cx="43" cy="36" rx="5.2" ry="3.2" fill="#1E293B"/>
+      <ellipse cx="60" cy="36" rx="5.2" ry="3.2" fill="#F43F5E"/>
+      <ellipse cx="77" cy="36" rx="5.2" ry="3.2" fill="#1E293B"/>
+      <ellipse cx="60" cy="48" rx="5.2" ry="3.2" fill="#1E293B"/>
+    `;
+  } else if (num === 6) {
+    topG.innerHTML = `
+      <ellipse cx="51" cy="26" rx="5" ry="3" fill="#0284C7"/>
+      <ellipse cx="69" cy="26" rx="5" ry="3" fill="#0284C7"/>
+      <ellipse cx="43" cy="36" rx="5" ry="3" fill="#0284C7"/>
+      <ellipse cx="77" cy="36" rx="5" ry="3" fill="#0284C7"/>
+      <ellipse cx="51" cy="46" rx="5" ry="3" fill="#0284C7"/>
+      <ellipse cx="69" cy="46" rx="5" ry="3" fill="#0284C7"/>
+    `;
   }
-  state.cards = pool;
+}
+
+function setDiceInteractive(enabled) {
+  const area = document.getElementById("diceClickArea");
+  const btn = document.getElementById("diceRollBtn");
+  if (area) {
+    area.classList.toggle("is-busy", !enabled);
+    area.setAttribute("aria-disabled", enabled ? "false" : "true");
+  }
+  if (btn) btn.disabled = !enabled;
+}
+
+async function rollSvgDice() {
+  const diceWrapper = document.getElementById("svgDiceWrapper");
+  const shockwave = document.getElementById("diceShockwave");
+  const resultBadge = document.getElementById("diceResultBadge");
+  if (!diceWrapper || !shockwave || !resultBadge) {
+    return Math.floor(Math.random() * 6) + 1;
+  }
+
+  resultBadge.style.display = "none";
+  resultBadge.classList.remove("result-pop");
+
+  diceWrapper.classList.remove("dice-rolling");
+  void diceWrapper.offsetWidth;
+  diceWrapper.classList.add("dice-rolling");
+
+  const finalRoll = Math.floor(Math.random() * 6) + 1;
+  const shuffleInterval = setInterval(() => {
+    renderDiceFace(Math.floor(Math.random() * 6) + 1);
+  }, 85);
+
+  await new Promise(resolve => setTimeout(resolve, 780));
+  clearInterval(shuffleInterval);
+
+  renderDiceFace(finalRoll);
+  shockwave.style.display = "block";
+  shockwave.classList.remove("shockwave-active");
+  void shockwave.offsetWidth;
+  shockwave.classList.add("shockwave-active");
+
+  resultBadge.textContent = String(finalRoll);
+  resultBadge.style.display = "flex";
+  resultBadge.classList.add("result-pop");
+
+  return finalRoll;
+}
+
+async function onDiceClick() {
+  if (!state || state.isBoardFlipping || state.isEventOpen || state.isPieceMoving || state.isDiceRolling) return;
+  if (typeof playSelectSe === "function") playSelectSe();
+  state.isDiceRolling = true;
+  setDiceInteractive(false);
+  const guide = document.getElementById("ui-guide");
+  if (guide) guide.textContent = "サイコロを振っている…";
+  try {
+    const steps = await rollSvgDice();
+    await new Promise(resolve => setTimeout(resolve, 220));
+    playDiceMove(steps);
+  } catch (_) {
+    state.isDiceRolling = false;
+    setDiceInteractive(true);
+  }
 }
 
 // ==================== 4. ターン進行・判定ロジック ====================
@@ -614,14 +680,18 @@ function animatePieceSteps(fromPos, steps, onDone) {
   setTimeout(stepOnce, 40);
 }
 
-function playCard(idx) {
-  if (state && (state.isBoardFlipping || state.isEventOpen || state.isPieceMoving)) return;
-  const card = state.cards[idx];
-  if (!card) return;
+function playDiceMove(steps) {
+  if (!state) return;
+  if (state.isBoardFlipping || state.isEventOpen || state.isPieceMoving) {
+    state.isDiceRolling = false;
+    setDiceInteractive(true);
+    return;
+  }
+  const moveSteps = Math.max(1, Math.min(6, Number(steps) || 1));
   if (typeof LifeSystem !== "undefined") LifeSystem.ensureLifeState(state);
 
   const prevPos = state.pos;
-  state.pos = (state.pos + card.steps) % 12;
+  state.pos = (state.pos + moveSteps) % 12;
   state.monthTotal++;
   state.month++;
   let yearTurned = false;
@@ -682,7 +752,7 @@ function playCard(idx) {
     economyLines.push(`【昇給】月給が${state.baseSalary}万に`);
   }
 
-  addLog(`【${state.age}歳${state.month}月】${economyLines.join(" ／ ") || "月次処理"}`);
+  addLog(`【${state.age}歳${state.month}月】サイコロ ${moveSteps} ／ ${economyLines.join(" ／ ") || "月次処理"}`);
 
   const tile = state.tiles[state.pos];
   const afterEvent = () => {
@@ -697,8 +767,9 @@ function playCard(idx) {
   };
 
   // コマの移動が見えてからモーダルを出す
+  state.isDiceRolling = false;
   state.isPieceMoving = true;
-  animatePieceSteps(prevPos, card.steps, () => {
+  animatePieceSteps(prevPos, moveSteps, () => {
     state.isPieceMoving = false;
     updatePlayerPiecePos();
     openLifeTileEvent(tile, afterEvent);
@@ -710,8 +781,8 @@ function continueAfterTile(yearTurned, completedLap) {
 
   const finishTurnUi = () => {
     if (checkCareerMilestone()) return;
-    generateCards();
     renderAll();
+    setDiceInteractive(true);
   };
 
   if (yearTurned || completedLap) {
@@ -1192,23 +1263,6 @@ function updatePlayerPiecePos() {
   }
 }
 
-function shuffleHandCards() {
-  if (!state) return;
-  if (state.isPieceMoving || state.isEventOpen || state.isBoardFlipping) return;
-  if (state.hp <= 5) {
-    addLog("体力が足りず手札を入れ替えられない…");
-    const bubble = document.getElementById("ui-bubble");
-    if (bubble) bubble.textContent = "体力が足りない…休憩してから入れ替えよう";
-    return;
-  }
-  state.hp = Math.max(1, state.hp - 5);
-  generateCards();
-  addLog("手札を入れ替えた（体力 -5）");
-  renderAll();
-  const bubble = document.getElementById("ui-bubble");
-  if (bubble) bubble.textContent = "よし、別の手で進もう！";
-}
-
 function renderAll() {
   document.getElementById("ui-role").textContent = state.roleLabel;
   document.getElementById("ui-age").textContent = `${state.age}歳 ${state.month}月`;
@@ -1298,30 +1352,9 @@ function renderAll() {
   renderBoardTrack();
 
   const guide = document.getElementById("ui-guide");
-  if (guide) guide.textContent = "下の手札カードを1枚選んでコマを進めよう！";
-
-  // 手札カード（参考UI：ヘッダー／タイトル／効果フッター）
-  const cardsBox = document.getElementById("ui-cards");
-  cardsBox.innerHTML = "";
-  const angles = [-4, -2, 0, 2, 4];
-  const yOff = [8, 3, 0, 3, 8];
-  const destIco = { blue: "🔨", red: "⚡", yellow: "💛", green: "♨️", purple: "🧡" };
-  state.cards.forEach((c, idx) => {
-    const t = c.destTile.type;
-    const el = document.createElement("button");
-    el.type = "button";
-    el.className = "action-card hand-card card-draw-anim";
-    el.style.transform = `rotate(${angles[idx] || 0}deg) translateY(${yOff[idx] || 0}px)`;
-    el.onclick = () => playCard(idx);
-    el.innerHTML = `
-      <div class="hand-card-top ${t}">
-        <div class="hand-steps"><span class="n">${c.steps}</span><span class="u">マス</span></div>
-        <span style="font-size:20px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.2));">${destIco[t] || "📍"}</span>
-      </div>
-      <div class="hand-card-mid"><div class="card-title">${c.title}</div></div>
-      <div class="hand-card-foot">${c.rewardText}</div>`;
-    cardsBox.appendChild(el);
-  });
+  const busy = !!(state.isBoardFlipping || state.isEventOpen || state.isPieceMoving || state.isDiceRolling);
+  if (guide && !busy) guide.textContent = "サイコロを振って出た目の分だけ進もう！";
+  setDiceInteractive(!busy);
 
   const logBox = document.getElementById("ui-log");
   if (logBox) logBox.innerHTML = "";
@@ -1612,4 +1645,23 @@ function openSaveModal(mode) {
 
 function closeSaveModal() {
   document.getElementById("modal-save").classList.remove("active");
+}
+
+function initDiceUi() {
+  renderDiceFace(1);
+  const area = document.getElementById("diceClickArea");
+  if (area && !area.dataset.keyBound) {
+    area.dataset.keyBound = "1";
+    area.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        onDiceClick();
+      }
+    });
+  }
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initDiceUi);
+} else {
+  initDiceUi();
 }
