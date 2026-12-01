@@ -673,11 +673,19 @@
     position: absolute; inset: 0; width: 100%; height: 100%;
     pointer-events: none; z-index: 0;
   }
+  .play-sky-portrait { display: none; }
+  body.mobile-ui .play-sky-landscape { display: none; }
+  body.mobile-ui .play-sky-portrait { display: block; }
   .cloud-float { animation: cloudDrift 14s ease-in-out infinite; }
   @keyframes cloudDrift {
     0%, 100% { transform: translateX(0); }
     50% { transform: translateX(22px); }
   }
+  @keyframes craneSway {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(1.6deg); }
+  }
+  .crane-boom { transform-origin: 70px 120px; animation: craneSway 6.5s ease-in-out infinite; }
 
   .play-hud {
     position: relative; z-index: 20;
@@ -1134,7 +1142,8 @@
 
   <!-- ② メインゲーム画面（参考UI踏襲） -->
   <div id="screen-main" class="screen stage-layout">
-    <svg class="play-sky" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <!-- PC横用背景 -->
+    <svg class="play-sky play-sky-landscape" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <circle cx="1430" cy="145" r="95" fill="#FEF08A" opacity="0.45"/>
       <circle cx="1430" cy="145" r="56" fill="#FDE047"/>
       <g class="cloud-float" fill="#FFFFFF" opacity="0.92">
@@ -1173,6 +1182,63 @@
       </g>
       <path d="M 0 575 Q 400 545 800 575 Q 1200 605 1600 565 L 1600 900 L 0 900 Z" fill="#4ADE80"/>
       <path d="M 0 620 Q 520 590 1040 625 Q 1340 645 1600 615 L 1600 900 L 0 900 Z" fill="#22C55E" opacity="0.55"/>
+    </svg>
+
+    <!-- スマホ縦用背景：クレーン・足場・家が中央帯に入る -->
+    <svg class="play-sky play-sky-portrait" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <circle cx="720" cy="180" r="110" fill="#FEF08A" opacity="0.42"/>
+      <circle cx="720" cy="180" r="64" fill="#FDE047"/>
+      <g class="cloud-float" fill="#FFFFFF" opacity="0.92">
+        <path d="M 80 220 Q 80 180 120 180 Q 145 145 190 160 Q 230 140 260 175 Q 295 180 290 220 Z"/>
+        <path d="M 480 160 Q 480 125 520 125 Q 545 95 590 110 Q 630 95 655 125 Q 690 130 685 160 Z"/>
+      </g>
+      <!-- 遠景ビル -->
+      <g fill="#93C5FD" opacity="0.78">
+        <rect x="40" y="520" width="70" height="220" rx="6"/>
+        <rect x="120" y="470" width="85" height="270" rx="6"/>
+        <rect x="700" y="500" width="75" height="240" rx="6"/>
+        <rect x="785" y="440" width="90" height="300" rx="6"/>
+      </g>
+      <path d="M 0 680 Q 160 620 340 670 Q 560 600 780 660 Q 860 640 900 655 L 900 760 L 0 760 Z" fill="#7DD3FC" opacity="0.55"/>
+
+      <!-- 建設中ビル＋クレーン（画面中央寄り） -->
+      <g transform="translate(160, 430)">
+        <rect x="40" y="160" width="170" height="260" fill="#E2E8F0" stroke="#475569" stroke-width="4"/>
+        <g fill="#38BDF8" opacity="0.75">
+          <rect x="60" y="185" width="28" height="36" rx="2"/><rect x="105" y="185" width="28" height="36" rx="2"/><rect x="150" y="185" width="28" height="36" rx="2"/>
+          <rect x="60" y="240" width="28" height="36" rx="2"/><rect x="105" y="240" width="28" height="36" rx="2"/><rect x="150" y="240" width="28" height="36" rx="2"/>
+          <rect x="60" y="295" width="28" height="36" rx="2"/><rect x="105" y="295" width="28" height="36" rx="2"/><rect x="150" y="295" width="28" height="36" rx="2"/>
+          <rect x="60" y="350" width="28" height="36" rx="2"/><rect x="105" y="350" width="28" height="36" rx="2"/>
+        </g>
+        <!-- 足場 -->
+        <rect x="30" y="150" width="190" height="18" fill="none" stroke="#F97316" stroke-width="5"/>
+        <line x1="30" y1="150" x2="125" y2="210" stroke="#F97316" stroke-width="4"/>
+        <line x1="125" y1="150" x2="220" y2="210" stroke="#F97316" stroke-width="4"/>
+        <line x1="125" y1="150" x2="125" y2="210" stroke="#F97316" stroke-width="4"/>
+        <line x1="40" y1="280" x2="220" y2="280" stroke="#FB923C" stroke-width="3" opacity="0.85"/>
+        <line x1="40" y1="340" x2="220" y2="340" stroke="#FB923C" stroke-width="3" opacity="0.85"/>
+        <!-- クレーン本体 -->
+        <g class="crane-boom">
+          <rect x="210" y="40" width="16" height="380" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+          <polygon points="120,55 430,28 430,48 120,70" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+          <line x1="390" y1="38" x2="390" y2="150" stroke="#1E293B" stroke-width="3"/>
+          <rect x="372" y="150" width="36" height="22" rx="4" fill="#3B82F6" stroke="#1E293B" stroke-width="2.5"/>
+          <rect x="200" y="30" width="36" height="28" rx="4" fill="#F59E0B" stroke="#1E293B" stroke-width="2.5"/>
+        </g>
+      </g>
+
+      <!-- 小さな家（右下寄り・盤面の上） -->
+      <g transform="translate(560, 620)">
+        <rect x="20" y="70" width="150" height="120" rx="6" fill="#FEF3C7" stroke="#1E293B" stroke-width="3.5"/>
+        <polygon points="5,75 95,10 185,75" fill="#F43F5E" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="75" y="120" width="42" height="70" rx="4" fill="#92400E" stroke="#1E293B" stroke-width="3"/>
+        <rect x="38" y="95" width="30" height="28" rx="3" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+        <rect x="125" y="95" width="30" height="28" rx="3" fill="#BAE6FD" stroke="#1E293B" stroke-width="2.5"/>
+      </g>
+
+      <!-- 草地（盤面帯） -->
+      <path d="M 0 820 Q 220 780 450 815 Q 680 850 900 800 L 900 1600 L 0 1600 Z" fill="#4ADE80"/>
+      <path d="M 0 900 Q 260 860 520 905 Q 740 940 900 890 L 900 1600 L 0 1600 Z" fill="#22C55E" opacity="0.55"/>
     </svg>
 
     <header class="play-hud">
@@ -1362,9 +1428,9 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20251201c"></script>
-<script src="life-system.js?v=20251201c"></script>
-<script src="game-main.js?v=20251201c"></script>
+<script src="chars-library.js?v=20251201d"></script>
+<script src="life-system.js?v=20251201d"></script>
+<script src="game-main.js?v=20251201d"></script>
 
 </body>
 </html>
