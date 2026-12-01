@@ -623,7 +623,7 @@ async function onDiceClick() {
 
 // ==================== 4. ターン進行・判定ロジック ====================
 const PIECE_STEP_MS = 340; // CSS transition(0.32s)より少し長く、1マスずつ見せる
-const LAND_PAUSE_MS = 900; // 着地後、到着マスを見せてからモーダル
+const LAND_PAUSE_MS = 1800; // 着地後、到着マスをしっかり見せてからモーダル
 
 function setPieceVisualPos(posIndex) {
   const piece = document.getElementById("ui-player-piece");
@@ -778,7 +778,17 @@ function playDiceMove(steps) {
     const bubble = document.getElementById("ui-bubble");
     if (guide) guide.textContent = `${label}マスに到着！`;
     if (bubble) bubble.textContent = `${label}マスだ！`;
+
+    // 到着マスを目立たせて「ここに止まった」と分かるようにする
+    const here = document.querySelector("#ui-roadmap .board-tile-slot.tile-here .board-tile-face");
+    if (here) {
+      here.classList.remove("tile-land-pulse");
+      void here.offsetWidth;
+      here.classList.add("tile-land-pulse");
+    }
+
     setTimeout(() => {
+      if (here) here.classList.remove("tile-land-pulse");
       state.isPieceMoving = false;
       openLifeTileEvent(tile, afterEvent);
     }, LAND_PAUSE_MS);
