@@ -623,6 +623,7 @@ async function onDiceClick() {
 
 // ==================== 4. ターン進行・判定ロジック ====================
 const PIECE_STEP_MS = 340; // CSS transition(0.32s)より少し長く、1マスずつ見せる
+const LAND_PAUSE_MS = 900; // 着地後、到着マスを見せてからモーダル
 
 function setPieceVisualPos(posIndex) {
   const piece = document.getElementById("ui-player-piece");
@@ -669,9 +670,10 @@ function animatePieceSteps(fromPos, steps, onDone) {
     setPieceVisualPos(current);
     if (typeof triggerPieceStep === "function") triggerPieceStep();
     if (moved >= total) {
+      // 最後の1マス分の移動アニメが落ち着いてから着地扱い
       setTimeout(() => {
         if (typeof onDone === "function") onDone();
-      }, 80);
+      }, PIECE_STEP_MS);
       return;
     }
     setTimeout(stepOnce, PIECE_STEP_MS);
@@ -766,13 +768,20 @@ function playDiceMove(steps) {
     showPaid();
   };
 
-  // コマの移動が見えてからモーダルを出す
+  // コマ移動 → 着地を見せる間 → モーダル
   state.isDiceRolling = false;
   state.isPieceMoving = true;
   animatePieceSteps(prevPos, moveSteps, () => {
-    state.isPieceMoving = false;
     updatePlayerPiecePos();
-    openLifeTileEvent(tile, afterEvent);
+    const label = (tile && tile.label) ? tile.label : "イベント";
+    const guide = document.getElementById("ui-guide");
+    const bubble = document.getElementById("ui-bubble");
+    if (guide) guide.textContent = `${label}マスに到着！`;
+    if (bubble) bubble.textContent = `${label}マスだ！`;
+    setTimeout(() => {
+      state.isPieceMoving = false;
+      openLifeTileEvent(tile, afterEvent);
+    }, LAND_PAUSE_MS);
   });
 }
 
