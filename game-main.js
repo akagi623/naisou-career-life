@@ -893,10 +893,12 @@ function openLifeTileEvent(tile, onDone) {
         if (b) b.textContent = state._pendingBubble;
         state._pendingBubble = null;
       }
-      // イベント後にアルバム写真を1枚解放
+      // イベント後にアルバム写真を1枚解放（レシピ条件優先）
       if (typeof PartnerAlbum !== "undefined") {
         const tag = PartnerAlbum.albumTagForEventKind(ev.kind);
-        const shot = PartnerAlbum.unlockRandomAlbumPhoto(state, tag);
+        const shot = PartnerAlbum.unlockSnapForEvent
+          ? PartnerAlbum.unlockSnapForEvent(state, { kind: ev.kind, tag })
+          : PartnerAlbum.unlockRandomAlbumPhoto(state, tag);
         if (shot) showAlbumUnlockToast(shot);
       }
       if (typeof onDone === "function") onDone();
@@ -1731,11 +1733,14 @@ function openAlbumModal() {
   grid.innerHTML = PartnerAlbum.albumCatalog.map(item => {
     const unlocked = PartnerAlbum.hasAlbum(state, item.id);
     if (!unlocked) {
-      return `<div class="polaroid locked"><div class="polaroid-photo">?</div><div class="polaroid-cap">No.${item.id}</div></div>`;
+      return `<div class="polaroid locked"><div class="polaroid-photo">?</div><div class="polaroid-cap">No.${item.id}<br><span style="opacity:.75">${item.hint || "未解放"}</span></div></div>`;
     }
+    const svg = PartnerAlbum.composeSnapSVG
+      ? PartnerAlbum.composeSnapSVG(item, state)
+      : PartnerAlbum.renderPolaroidSvg(state, item);
     return `<div class="polaroid">
-      <div class="polaroid-photo">${PartnerAlbum.renderPolaroidSvg(state, item)}</div>
-      <div class="polaroid-cap"><span class="tag">${item.tag}</span> No.${item.id}<br>${item.title}</div>
+      <div class="polaroid-photo">${svg}</div>
+      <div class="polaroid-cap"><span class="tag">${item.tag || ""}</span> No.${item.id}<br><b>${item.title}</b><br><span style="font-weight:700;color:#475569;">${item.comment || ""}</span></div>
     </div>`;
   }).join("");
   overlay.classList.add("active");

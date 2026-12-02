@@ -837,9 +837,9 @@
   }
   .album-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-    gap: 10px;
-    max-height: min(62vh, 520px);
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    max-height: min(62vh, 560px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding: 4px 2px 8px;
@@ -849,14 +849,14 @@
     border: 2px solid #0f172a;
     border-radius: 10px;
     box-shadow: 0 3px 0 #0f172a;
-    padding: 6px 6px 8px;
+    padding: 8px 8px 10px;
   }
   .polaroid.locked {
     background: #e2e8f0;
     opacity: 0.7;
   }
   .polaroid-photo {
-    aspect-ratio: 120 / 90;
+    aspect-ratio: 400 / 300;
     background: #cbd5e1;
     border-radius: 8px;
     overflow: hidden;
@@ -867,6 +867,7 @@
     font-weight: 900;
     color: #64748b;
   }
+  .polaroid-photo svg { width: 100%; height: 100%; display: block; }
   .polaroid-cap {
     margin-top: 6px;
     font-size: 9px;
@@ -1543,10 +1544,10 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20251201e"></script>
-<script src="partner-album.js?v=20251201e"></script>
-<script src="life-system.js?v=20251201e"></script>
-<script src="game-main.js?v=20251201e"></script>
+<script src="chars-library.js?v=20251201f"></script>
+<script src="partner-album.js?v=20251201f"></script>
+<script src="life-system.js?v=20251201f"></script>
+<script src="game-main.js?v=20251201f"></script>
 
 </body>
 </html>
