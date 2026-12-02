@@ -10,6 +10,16 @@
     "heroine_ol", "heroine_celebrity", "heroine_nursery", "heroine_nurse",
     "worker_girl"
   ];
+  const MALE_PARTNER_POOL = [
+    "architect_boy", "senior_tobi", "rescue_boy", "cafe_boy"
+  ];
+
+  function partnerPool(state) {
+    if (global.PartnerAlbum && typeof global.PartnerAlbum.partnerPoolForGender === "function") {
+      return global.PartnerAlbum.partnerPoolForGender(state.gender || "male");
+    }
+    return (state.gender === "female") ? MALE_PARTNER_POOL.slice() : HEROINE_POOL.slice();
+  }
 
   const SPECIAL_EDU = [
     { id: "harness", name: "フルハーネス特別教育", salary: 1 },
@@ -79,6 +89,11 @@
     }
     if (state.illnessTurns == null) state.illnessTurns = 0;
     if (state.careGiving == null) state.careGiving = false;
+    if (global.PartnerAlbum && typeof global.PartnerAlbum.ensureAlbumState === "function") {
+      global.PartnerAlbum.ensureAlbumState(state);
+    } else if (!Array.isArray(state.unlockedAlbumIds)) {
+      state.unlockedAlbumIds = [1];
+    }
   }
 
   /** 青4：黄5：緑1〜2：赤1〜2 程度 */
@@ -118,8 +133,16 @@
       income = 0;
     } else {
       income = state.baseSalary;
-      state.cash += income;
+      let paydayExtra = 0;
+      if (global.PartnerAlbum && typeof global.PartnerAlbum.calcPaydayBonus === "function") {
+        const boosted = global.PartnerAlbum.calcPaydayBonus(state, 0);
+        paydayExtra = boosted;
+      }
+      state.cash += income + paydayExtra;
       lines.push(`月給 +${income}万`);
+      if (paydayExtra > 0) {
+        lines.push(`内助の功（給料ボーナス）+${paydayExtra}万`);
+      }
     }
 
     let cost = state.livingCost || 14;
@@ -144,29 +167,33 @@
     return { lines, paidOff, income, cost };
   }
 
-  function applyEffect(state, fx) {
+  function applyEffect(state, fx, ctx) {
     if (!fx) return;
     ensureLifeState(state);
-    if (fx.cash) state.cash += fx.cash;
-    if (fx.hp) state.hp = clamp(state.hp + fx.hp, 0, state.maxHp);
-    if (fx.happiness) addHappy(state, fx.happiness);
-    if (fx.intimacy) state.intimacy = clamp(state.intimacy + fx.intimacy, 0, 100);
-    if (fx.salary) state.baseSalary += fx.salary;
-    if (fx.livingCost) state.livingCost += fx.livingCost;
-    if (fx.stress) state.stress = clamp(state.stress + fx.stress, 0, 100);
-    if (fx.evalScore) state.evalScore += fx.evalScore;
-    if (fx.affection) state.affection += fx.affection;
-    if (fx.illnessTurns) state.illnessTurns = Math.max(state.illnessTurns, fx.illnessTurns);
-    if (fx.careGiving === true) state.careGiving = true;
-    if (fx.careGiving === false) state.careGiving = false;
-    if (fx.drama === true) state.assets.drama = true;
-    if (fx.drama === false) state.assets.drama = false;
-    if (fx.dog === true) state.assets.dog = true;
-    if (fx.cmStudy) state.certs.cmStudy += fx.cmStudy;
-    if (fx.log) state.logs.unshift(fx.log);
-    if (fx.bubble) state._pendingBubble = fx.bubble;
+    let effect = fx;
+    if (global.PartnerAlbum && typeof global.PartnerAlbum.applyPartnerPassivesToFx === "function") {
+      effect = global.PartnerAlbum.applyPartnerPassivesToFx(state, fx, ctx || {});
+    }
+    if (effect.cash) state.cash += effect.cash;
+    if (effect.hp) state.hp = clamp(state.hp + effect.hp, 0, state.maxHp);
+    if (effect.happiness) addHappy(state, effect.happiness);
+    if (effect.intimacy) state.intimacy = clamp(state.intimacy + effect.intimacy, 0, 100);
+    if (effect.salary) state.baseSalary += effect.salary;
+    if (effect.livingCost) state.livingCost += effect.livingCost;
+    if (effect.stress) state.stress = clamp(state.stress + effect.stress, 0, 100);
+    if (effect.evalScore) state.evalScore += effect.evalScore;
+    if (effect.affection) state.affection += effect.affection;
+    if (effect.illnessTurns) state.illnessTurns = Math.max(state.illnessTurns, effect.illnessTurns);
+    if (effect.careGiving === true) state.careGiving = true;
+    if (effect.careGiving === false) state.careGiving = false;
+    if (effect.drama === true) state.assets.drama = true;
+    if (effect.drama === false) state.assets.drama = false;
+    if (effect.dog === true) state.assets.dog = true;
+    if (effect.cmStudy) state.certs.cmStudy += effect.cmStudy;
+    if (effect.log) state.logs.unshift(effect.log);
+    if (effect.bubble) state._pendingBubble = effect.bubble;
 
-    if (typeof gainCraftExp === "function" && fx.craftExp) gainCraftExp(fx.craftExp);
+    if (typeof gainCraftExp === "function" && effect.craftExp) gainCraftExp(effect.craftExp);
     if (typeof tryPromoteCraftSkill === "function" && fx.promote) tryPromoteCraftSkill(!!fx.promoteBonus);
 
     if (fx.mgmt) {
@@ -407,8 +434,10 @@
 
   function lifeEventByKey(state, key) {
     if (key === "encounter") {
-      const id = pick(HEROINE_POOL.filter(h => h !== state.look?.charId));
+      const pool = partnerPool(state).filter(h => h !== state.look?.charId && h !== state.partnerId);
+      const id = pick(pool.length ? pool : partnerPool(state));
       const meta = (global.CHAR_META && global.CHAR_META[id]) || {};
+      const paMeta = (global.PartnerAlbum && global.PartnerAlbum.PARTNER_CANDIDATES[id]) || null;
       const profiles = {
         heroine_cute: {
           name: "カフェ店員・ユイ",
@@ -460,9 +489,9 @@
           chat: "子どもが安心できる内装の話をする"
         },
         heroine_nurse: {
-          name: "看護師・メグ",
-          title: "健康診断／病院でメグと会う",
-          body: "定期健診の待ち合い。担当のメグが「職人さん、腰は大丈夫？」と声をかけてきた。どうする？",
+          name: "白衣のナース・ナナ",
+          title: "健康診断／病院でナナと会う",
+          body: "定期健診の待ち合い。担当のナナが「職人さん、腰は大丈夫？」と声をかけてきた。どうする？",
           soft: "健診後に近くの定食屋へ誘う",
           chat: "体のケアや仕事の話をする"
         },
@@ -472,16 +501,44 @@
           body: "昼休み。仮設の休憩所でミサキが缶コーヒーを手渡してくれた。どうする？",
           soft: "今日のあとでご飯に誘う",
           chat: "今日の工程の話で盛り上がる"
+        },
+        architect_boy: {
+          name: "一級建築士・ハルト",
+          title: "図面打合せでハルトと顔を合わせる",
+          body: "設計事務所のハルトが、納まりの改善案を真剣な眼差しで説明してくれた。どうする？",
+          soft: "打合せ後にカフェへ誘う",
+          chat: "設計と施工の話で深掘りする"
+        },
+        senior_tobi: {
+          name: "先輩とび職・レン",
+          title: "別現場で先輩とびのレンと再会",
+          body: "搬入待ちのあいだ、レンが「お前もやっと一人前だな」と肩を叩いてきた。どうする？",
+          soft: "仕事終わりにご飯へ誘う",
+          chat: "高所作業あるあるで盛り上がる"
+        },
+        rescue_boy: {
+          name: "レスキュー隊員・ソウタ",
+          title: "防災訓練でソウタとペアになる",
+          body: "合同防災訓練。レスキューのソウタが「一緒にやりましょう」と笑って手を差し出した。どうする？",
+          soft: "訓練後に軽食へ誘う",
+          chat: "安全対策の話を続ける"
+        },
+        cafe_boy: {
+          name: "カフェオーナー・ユウキ",
+          title: "常連カフェでユウキと話が弾む",
+          body: "いつもの席。オーナーのユウキが「今日の特製ラテ、サービスです」と差し出してきた。どうする？",
+          soft: "閉店後に少し残って話す",
+          chat: "おすすめの淹れ方を聞く"
         }
       };
       const p = profiles[id] || {
-        name: meta.displayName || "素敵な人",
+        name: (paMeta && paMeta.name) || meta.displayName || "素敵な人",
         title: "新しい出会い",
         body: "印象に残る人と話す機会があった。どうする？",
         soft: "食事に誘ってみる",
         chat: "仕事や趣味の話で盛り上げる"
       };
-      const name = p.name;
+      const name = (paMeta && paMeta.name) || p.name;
       return {
         kind: "encounter",
         badge: "出会い",

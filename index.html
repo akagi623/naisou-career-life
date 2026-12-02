@@ -783,6 +783,105 @@
   .partner-slot.filled svg { width: 130%; height: 130%; margin-top: -12%; }
   .partner-meta .p1 { font-size: 9px; font-weight: 900; color: #db2777; }
   .partner-meta .p2 { font-size: 11px; font-weight: 900; color: #334155; }
+  #ui-partner-skill {
+    display: none;
+    margin-top: 4px;
+    font-size: 9px;
+    font-weight: 900;
+    color: #0f172a;
+    background: #fef08a;
+    border: 1.5px solid #0f172a;
+    border-radius: 8px;
+    padding: 2px 6px;
+    max-width: 160px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .album-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 120px;
+    transform: translateX(-50%) translateY(12px);
+    z-index: 250;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .album-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .album-toast-inner {
+    background: #fffdf7;
+    border: 3px solid #0f172a;
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+    box-shadow: 0 4px 0 #0f172a;
+    text-align: center;
+  }
+  #modal-album .modal-card {
+    max-width: min(720px, 100%);
+    max-height: 100%;
+    padding: 12px;
+  }
+  .album-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .album-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+    max-height: min(62vh, 520px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 8px;
+  }
+  .polaroid {
+    background: #fff;
+    border: 2px solid #0f172a;
+    border-radius: 10px;
+    box-shadow: 0 3px 0 #0f172a;
+    padding: 6px 6px 8px;
+  }
+  .polaroid.locked {
+    background: #e2e8f0;
+    opacity: 0.7;
+  }
+  .polaroid-photo {
+    aspect-ratio: 120 / 90;
+    background: #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 900;
+    color: #64748b;
+  }
+  .polaroid-cap {
+    margin-top: 6px;
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: #0f172a;
+  }
+  .polaroid-cap .tag {
+    display: inline-block;
+    background: #fde68a;
+    border: 1px solid #0f172a;
+    border-radius: 999px;
+    padding: 0 5px;
+    margin-right: 2px;
+  }
   .icon-btn.dark {
     background: #fff; color: #0f172a; border: 3px solid #0f172a;
     border-radius: 14px; box-shadow: 0 4px 0 #0f172a; font-weight: 900;
@@ -1088,7 +1187,7 @@
       <div class="sound-notice" role="note" style="margin-bottom:10px;">🔊 音量にご注意ください。BGM／効果音が流れます（端末の音量ボタンで調整）。</div>
       <div style="font-size:14px;font-weight:800;margin-bottom:6px;">まずはあなたの生い立ちを教えてください</div>
       <p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin-bottom:12px;">
-        最初に性別を選び、幼少期〜高校までの10問に答えると気質が決まります。主人公の見た目は建設職人キャラ4体から性別に合わせてランダムに決まります。
+        最初に性別を選び、幼少期〜高校までの10問に答えると気質が決まります。主人公の見た目は建設職人キャラ4体から性別に合わせてランダムに決まります。恋愛相手も性別に応じて変わり、結婚後は固有の「内助の功」が発動します。
       </p>
       <button class="btn btn-primary" onclick="startDiagnosis()">生い立ち診断を始める</button>
       <button class="btn btn-outline" style="margin-top:8px;" onclick="openSaveModal('load')">セーブデータから再開する</button>
@@ -1284,9 +1383,11 @@
             <div class="partner-meta">
               <div class="p1">パートナー</div>
               <div class="p2" id="ui-partner-name">未婚（独身）</div>
+              <div id="ui-partner-skill" title=""></div>
             </div>
           </div>
         </div>
+        <button class="icon-btn dark" onclick="openAlbumModal()">アルバム<br><span id="ui-album-count" style="font-size:9px;">1/50</span></button>
         <button class="icon-btn dark" onclick="showStatusScreen()">能力</button>
         <button class="icon-btn dark" onclick="openSaveModal('save')">保存</button>
       </div>
@@ -1420,6 +1521,20 @@
     </div>
   </div>
 
+  <!-- 思い出アルバム -->
+  <div id="modal-album" class="modal-overlay">
+    <div class="modal-card">
+      <div class="album-head">
+        <div>
+          <h3 class="modal-title" style="margin:0;">📷 思い出のアルバム</h3>
+          <div style="font-size:11px;font-weight:800;color:#64748b;margin-top:2px;">コンプリート <span id="album-count-label">1 / 50</span></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="closeAlbumModal()">閉じる</button>
+      </div>
+      <div id="album-grid" class="album-grid"></div>
+    </div>
+  </div>
+
 </div>
 
 <!-- メインBGM：性格診断完了後に再生 -->
@@ -1428,9 +1543,10 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20251201d"></script>
-<script src="life-system.js?v=20251201d"></script>
-<script src="game-main.js?v=20251201d"></script>
+<script src="chars-library.js?v=20251201e"></script>
+<script src="partner-album.js?v=20251201e"></script>
+<script src="life-system.js?v=20251201e"></script>
+<script src="game-main.js?v=20251201e"></script>
 
 </body>
 </html>

@@ -510,6 +510,106 @@ window.CHAR_LIBRARY = {
 </svg>`
   },
 
+  architect_boy: {
+    label: "一級建築士・ハルト",
+    roleHints: ["partner", "male"],
+    svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
+  <g id="hair-back"></g>
+  <g id="body">
+    <path d="M 62 258 L 70 196 C 74 184, 126 184, 130 196 L 138 258 Z" fill="#1E3A8A" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="78" y="200" width="44" height="52" rx="4" fill="#E2E8F0" stroke="#1E293B" stroke-width="3"/>
+    <line x1="86" y1="214" x2="114" y2="214" stroke="#94A3B8" stroke-width="2"/>
+    <line x1="86" y1="226" x2="114" y2="226" stroke="#94A3B8" stroke-width="2"/>
+  </g>
+  <g id="head">
+    <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFE4D6" stroke="#1E293B" stroke-width="4"/>
+  </g>
+  <g id="face">
+    <ellipse cx="80" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="4.5" fill="#1E3A8A"/>
+    <ellipse cx="120" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="4.5" fill="#1E3A8A"/>
+    <rect x="67" y="94" width="26" height="16" rx="4" fill="none" stroke="#334155" stroke-width="2.8"/>
+    <rect x="107" y="94" width="26" height="16" rx="4" fill="none" stroke="#334155" stroke-width="2.8"/>
+    <line x1="93" y1="101" x2="107" y2="101" stroke="#334155" stroke-width="2.8"/>
+    <path d="M 90 123 Q 100 130 110 123" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g id="hair-front">
+    <path d="M 58 96 C 56 48, 144 48, 142 96 L 132 82 Q 112 90 100 72 Q 86 90 68 82 Z" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  </g>
+</svg>`
+  },
+
+  senior_tobi: {
+    label: "先輩とび職・レン",
+    roleHints: ["partner", "male"],
+    svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
+  <g id="hair-back"></g>
+  <g id="body">
+    <path d="M 60 258 L 68 194 C 72 182, 128 182, 132 194 L 140 258 Z" fill="#F97316" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="74" y="198" width="52" height="18" rx="3" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+  </g>
+  <g id="head">
+    <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#F3C3A6" stroke="#1E293B" stroke-width="4"/>
+  </g>
+  <g id="face">
+    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="5" fill="#78350F"/>
+    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="5" fill="#78350F"/>
+    <path d="M 88 122 Q 100 134 114 120" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+  <g id="hair-front">
+    <path d="M 56 92 L 64 56 L 80 68 L 96 48 L 110 68 L 126 52 L 142 92 L 130 82 Q 100 74 70 82 Z" fill="#451A03" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="58" y="72" width="84" height="11" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+  </g>
+</svg>`
+  },
+
+  rescue_boy: {
+    label: "レスキュー隊員・ソウタ",
+    roleHints: ["partner", "male"],
+    svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
+  <g id="hair-back"></g>
+  <g id="body">
+    <path d="M 60 258 L 68 196 C 72 184, 128 184, 132 196 L 140 258 Z" fill="#DC2626" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="86" y="206" width="28" height="28" rx="3" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+    <text x="100" y="226" text-anchor="middle" font-size="14" font-weight="900" fill="#0F172A">救</text>
+  </g>
+  <g id="head">
+    <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFD5BC" stroke="#1E293B" stroke-width="4"/>
+  </g>
+  <g id="face">
+    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="5" fill="#1E293B"/>
+    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="5" fill="#1E293B"/>
+    <path d="M 88 122 Q 100 135 112 122 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.8"/>
+  </g>
+  <g id="hair-front">
+    <path d="M 58 92 C 56 48, 144 48, 142 92 L 132 78 Q 112 86 100 72 Q 88 86 68 78 Z" fill="#0F172A" stroke="#1E293B" stroke-width="3.5"/>
+  </g>
+</svg>`
+  },
+
+  cafe_boy: {
+    label: "カフェオーナー・ユウキ",
+    roleHints: ["partner", "male"],
+    svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
+  <g id="hair-back"></g>
+  <g id="body">
+    <path d="M 62 258 L 70 196 C 74 184, 126 184, 130 196 L 138 258 Z" fill="#78350F" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="78" y="204" width="44" height="40" rx="6" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+    <circle cx="100" cy="224" r="8" fill="#D97706" stroke="#1E293B" stroke-width="2"/>
+  </g>
+  <g id="head">
+    <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFE8DC" stroke="#1E293B" stroke-width="4"/>
+  </g>
+  <g id="face">
+    <path d="M 72 103 Q 81 95 90 103" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 110 103 Q 119 95 128 103" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M 90 121 Q 100 132 110 121 Z" fill="#FB7185" stroke="#1E293B" stroke-width="2.5"/>
+  </g>
+  <g id="hair-front">
+    <path d="M 56 98 C 54 48, 146 48, 144 98 Q 128 84 114 90 Q 100 80 86 90 Q 72 84 56 98 Z" fill="#78350F" stroke="#1E293B" stroke-width="3.5"/>
+  </g>
+</svg>`
+  },
+
   child_boy: {
     label: "元気な男の子",
     roleHints: ["child"],
@@ -585,7 +685,10 @@ window.HEROINE_KEYS = [
   "heroine_cute", "heroine_gyaru", "heroine_cool", "heroine_sporty",
   "heroine_ol", "heroine_celebrity", "heroine_nursery", "heroine_nurse"
 ];
-// 互換エイリアス
+window.MALE_PARTNER_KEYS = [
+  "architect_boy", "senior_tobi", "rescue_boy", "cafe_boy"
+];
+// 互換エイリアス（性別で切り替える）
 window.PARTNER_KEYS = window.HEROINE_KEYS;
 
 /** 主人公候補（恋愛ヒロインは含めない） */
@@ -612,6 +715,10 @@ window.CHAR_META = {
   heroine_celebrity: { no: 10, category: "heroine", ageBand: "adult_female", heads: 3.0 },
   heroine_nursery: { no: 11, category: "heroine", ageBand: "adult_female", heads: 2.9 },
   heroine_nurse: { no: 12, category: "heroine", ageBand: "adult_female", heads: 2.9 },
+  architect_boy: { no: 15, category: "partner", ageBand: "adult_male", heads: 2.8 },
+  senior_tobi: { no: 16, category: "partner", ageBand: "adult_male", heads: 2.7 },
+  rescue_boy: { no: 17, category: "partner", ageBand: "adult_male", heads: 2.8 },
+  cafe_boy: { no: 18, category: "partner", ageBand: "adult_male", heads: 2.8 },
   child_boy: { no: 13, category: "child", ageBand: "child", heads: 2.0 },
   child_girl: { no: 14, category: "child", ageBand: "child", heads: 2.0 }
 };

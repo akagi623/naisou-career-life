@@ -371,6 +371,7 @@ function initGameFromTemplate(tpl) {
     hpDrainMult: comp.hpDrain,
     traits: { ...t },
     // 見た目：主人公は PLAYER_POOL から抽選した charId を固定（ヒロインは使わない）
+    gender,
     look: {
       gender,
       charId,
@@ -386,6 +387,7 @@ function initGameFromTemplate(tpl) {
     children: [],
     intimacy: 0,
     happiness: 20,
+    unlockedAlbumIds: [1],
     loans: [],
     assets: { house: 0, houseProgress: 0, car: 0, carProgress: 0, dog: false, drama: false, hobby: null },
     certs: { special: {}, cmStudy: 0, cm2: false, cm1: false },
@@ -800,6 +802,12 @@ function continueAfterTile(yearTurned, completedLap) {
   if (checkGameOver()) return;
 
   const finishTurnUi = () => {
+    if (typeof PartnerAlbum !== "undefined") {
+      const passive = PartnerAlbum.applyTurnEndPassives(state);
+      if (passive && passive.gained > 0) {
+        addLog(`【内助の功】体力+${passive.gained}（パートナーのサポート）`);
+      }
+    }
     if (checkCareerMilestone()) return;
     renderAll();
     setDiceInteractive(true);
@@ -841,7 +849,15 @@ function openLifeTileEvent(tile, onDone) {
 
   if (visual) {
     const v = ev.visual;
-    const idLike = v && (String(v).indexOf("heroine") === 0 || String(v).indexOf("worker_") === 0 || String(v).indexOf("child_") === 0);
+    const idLike = v && (
+      String(v).indexOf("heroine") === 0 ||
+      String(v).indexOf("worker_") === 0 ||
+      String(v).indexOf("child_") === 0 ||
+      String(v).indexOf("architect_") === 0 ||
+      String(v).indexOf("senior_") === 0 ||
+      String(v).indexOf("rescue_") === 0 ||
+      String(v).indexOf("cafe_") === 0
+    );
     if (idLike && typeof getCharSvgById === "function") {
       let svg = getCharSvgById(v);
       svg = (svg || "").replace(/\s*piece-bounce/g, "");
@@ -858,6 +874,10 @@ function openLifeTileEvent(tile, onDone) {
   const box = document.getElementById("modal-choices");
   box.innerHTML = "";
   const marks = ["①", "②", "③", "④"];
+  const fxCtx = {
+    fromWork: ev.kind === "work" || (tile && tile.type === "blue"),
+    fromTrouble: ev.kind === "trouble" || ev.kind === "illness" || ev.kind === "money_trouble" || (tile && tile.type === "red")
+  };
   (ev.choices || []).forEach((c, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -867,11 +887,17 @@ function openLifeTileEvent(tile, onDone) {
     btn.onclick = () => {
       document.getElementById("modal-event").classList.remove("active");
       state.isEventOpen = false;
-      if (typeof LifeSystem !== "undefined") LifeSystem.applyEffect(state, c.fx || {});
+      if (typeof LifeSystem !== "undefined") LifeSystem.applyEffect(state, c.fx || {}, fxCtx);
       if (state._pendingBubble) {
         const b = document.getElementById("ui-bubble");
         if (b) b.textContent = state._pendingBubble;
         state._pendingBubble = null;
+      }
+      // イベント後にアルバム写真を1枚解放
+      if (typeof PartnerAlbum !== "undefined") {
+        const tag = PartnerAlbum.albumTagForEventKind(ev.kind);
+        const shot = PartnerAlbum.unlockRandomAlbumPhoto(state, tag);
+        if (shot) showAlbumUnlockToast(shot);
       }
       if (typeof onDone === "function") onDone();
       else {
@@ -1353,6 +1379,8 @@ function renderAll() {
   // パートナー枠（盤上常駐なし：HUDは結婚状態のみ）
   const pSlot = document.getElementById("ui-partner-slot");
   const pName = document.getElementById("ui-partner-name");
+  const pSkill = document.getElementById("ui-partner-skill");
+  const pMeta = (typeof PartnerAlbum !== "undefined") ? PartnerAlbum.getPartnerMeta(state) : null;
   if (pSlot) {
     if (state.married && state.partnerId) {
       pSlot.classList.add("filled");
@@ -1367,6 +1395,15 @@ function renderAll() {
       pSlot.innerHTML = "💖<span>独身</span>";
       if (pName) pName.textContent = "未婚（独身）";
     }
+  }
+  if (pSkill) {
+    pSkill.textContent = pMeta ? `${pMeta.skillName}` : "";
+    pSkill.title = pMeta ? pMeta.skillDesc : "";
+    pSkill.style.display = pMeta ? "block" : "none";
+  }
+  const albumCount = document.getElementById("ui-album-count");
+  if (albumCount && typeof PartnerAlbum !== "undefined") {
+    albumCount.textContent = `${PartnerAlbum.unlockedCount(state)}/50`;
   }
 
   renderBoardTrack();
@@ -1665,6 +1702,48 @@ function openSaveModal(mode) {
 
 function closeSaveModal() {
   document.getElementById("modal-save").classList.remove("active");
+}
+
+function showAlbumUnlockToast(item) {
+  if (!item) return;
+  let toast = document.getElementById("album-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "album-toast";
+    toast.className = "album-toast";
+    const app = document.getElementById("app");
+    (app || document.body).appendChild(toast);
+  }
+  toast.innerHTML = `<div class="album-toast-inner">📷 アルバム解放！<br><b>${item.title}</b></div>`;
+  toast.classList.add("show");
+  clearTimeout(showAlbumUnlockToast._t);
+  showAlbumUnlockToast._t = setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function openAlbumModal() {
+  if (!state || typeof PartnerAlbum === "undefined") return;
+  PartnerAlbum.ensureAlbumState(state);
+  const overlay = document.getElementById("modal-album");
+  const grid = document.getElementById("album-grid");
+  const count = document.getElementById("album-count-label");
+  if (!overlay || !grid) return;
+  if (count) count.textContent = `${PartnerAlbum.unlockedCount(state)} / 50`;
+  grid.innerHTML = PartnerAlbum.albumCatalog.map(item => {
+    const unlocked = PartnerAlbum.hasAlbum(state, item.id);
+    if (!unlocked) {
+      return `<div class="polaroid locked"><div class="polaroid-photo">?</div><div class="polaroid-cap">No.${item.id}</div></div>`;
+    }
+    return `<div class="polaroid">
+      <div class="polaroid-photo">${PartnerAlbum.renderPolaroidSvg(state, item)}</div>
+      <div class="polaroid-cap"><span class="tag">${item.tag}</span> No.${item.id}<br>${item.title}</div>
+    </div>`;
+  }).join("");
+  overlay.classList.add("active");
+}
+
+function closeAlbumModal() {
+  const overlay = document.getElementById("modal-album");
+  if (overlay) overlay.classList.remove("active");
 }
 
 function initDiceUi() {
