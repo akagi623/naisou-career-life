@@ -456,12 +456,12 @@ function generateTiles(mode) {
     return LifeSystem.generateLifeTiles();
   }
   return [
-    { type: "blue", label: "仕事" }, { type: "yellow", label: "イベント" },
+    { type: "blue", label: "仕事" }, { type: "green", label: "休日" },
+    { type: "yellow", label: "イベント" }, { type: "green", label: "休息" },
     { type: "blue", label: "仕事" }, { type: "green", label: "休日" },
     { type: "yellow", label: "イベント" }, { type: "green", label: "休息" },
     { type: "blue", label: "仕事" }, { type: "yellow", label: "イベント" },
-    { type: "green", label: "休日" }, { type: "blue", label: "仕事" },
-    { type: "yellow", label: "イベント" }, { type: "red", label: "ハプニング" }
+    { type: "green", label: "休日" }, { type: "red", label: "ハプニング" }
   ];
 }
 

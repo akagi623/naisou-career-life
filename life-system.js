@@ -96,18 +96,19 @@
     }
   }
 
-  /** 青4：黄4：緑2〜3：赤1〜2 程度（サイコロ向けに休息多め） */
+  /** 青3：黄3：緑4〜5：赤0〜1 程度（サイコロ向けに休息厚め） */
   function generateLifeTiles() {
     const bag = [];
-    for (let i = 0; i < 4; i++) bag.push({ type: "blue", label: "仕事" });
-    for (let i = 0; i < 4; i++) bag.push({ type: "yellow", label: "イベント" });
+    for (let i = 0; i < 3; i++) bag.push({ type: "blue", label: "仕事" });
+    for (let i = 0; i < 3; i++) bag.push({ type: "yellow", label: "イベント" });
     bag.push({ type: "green", label: "休日" });
     bag.push({ type: "green", label: "休息" });
-    if (Math.random() < 0.75) bag.push({ type: "green", label: "休日" });
+    bag.push({ type: "green", label: "休日" });
+    bag.push({ type: "green", label: "休息" });
+    if (Math.random() < 0.55) bag.push({ type: "green", label: "休日" });
     else bag.push({ type: "red", label: "ハプニング" });
-    bag.push({ type: "red", label: "ハプニング" });
     while (bag.length < 12) {
-      bag.push(Math.random() < 0.55
+      bag.push(Math.random() < 0.45
         ? { type: "yellow", label: "イベント" }
         : { type: "blue", label: "仕事" });
     }
@@ -238,12 +239,15 @@
       addHappy(state, 15);
       state.logs.unshift("【結婚】プロポーズ成功！二人の新生活が始まった（生活費+6万）");
     }
-    if (fx.addChild) {
+    const shouldAddChild = !!fx.addChild ||
+      (!!fx.rollChild && state.children.length < 2 && Math.random() < 0.45);
+    if (shouldAddChild && state.children.length < 2) {
       const cid = Math.random() < 0.5 ? "child_boy" : "child_girl";
       state.children.push(cid);
       state.livingCost += 4;
       addHappy(state, 12);
       state.logs.unshift("【家族】子どもが生まれた！生活費+4万／幸福度アップ");
+      state._justAddedChild = true;
     }
 
     if (fx.addLoan) {
@@ -619,6 +623,7 @@
     }
 
     if (key === "family_event" && state.married) {
+      const canHaveChild = state.children.length < 2;
       return {
         kind: "family",
         badge: "イベント",
@@ -627,11 +632,16 @@
         body: "ふとした会話から、将来の話になる。",
         visual: state.partnerId || "👨‍👩‍👧",
         choices: [
-          choice("真剣に将来を語り合う", state.children.length ? "幸福+" : "子どもが生まれるかも", {
-            happiness: 6,
-            addChild: state.children.length < 2 && Math.random() < 0.65,
-            bubble: "家族が増えるかも…！"
-          }),
+          choice(
+            "真剣に将来を語り合う",
+            canHaveChild ? "幸福+ / ときどき子ども誕生" : "幸福+",
+            {
+              happiness: 6,
+              // 選択時に抽選（生成時点で確定させない）
+              rollChild: canHaveChild,
+              bubble: canHaveChild ? "家族の話、大事だな。" : "これからも二人で…"
+            }
+          ),
           choice("今は二人の時間を楽しむ", "幸福+", {
             happiness: 4, intimacy: 4,
             log: "夫婦の時間を大切にした。", bubble: "二人で十分幸せだ"

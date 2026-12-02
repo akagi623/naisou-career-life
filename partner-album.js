@@ -598,13 +598,13 @@ const PARTNER_CANDIDATES = {
     id: 33,
     snapId: 'snap_33',
     title: "家族でマイカー旅行",
-    hint: "関連イベントで解放",
+    hint: "子どもがいると解放",
     bg: 'park',
-    actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
+    actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: 'car_red',
     comment: "家族でマイカー旅行。あの日の空気は、アルバムの中でも色褪せない。",
     tag: '家族',
-    trigger: { kind: 'family', needPartner: true, needMarried: true, needChild: false }
+    trigger: { kind: 'family', needPartner: true, needMarried: true, needChild: true }
   },
   {
     id: 34,
@@ -730,13 +730,13 @@ const PARTNER_CANDIDATES = {
     id: 44,
     snapId: 'snap_44',
     title: "温泉旅館で家族旅行",
-    hint: "関連イベントで解放",
+    hint: "子どもがいると解放",
     bg: 'onsen',
-    actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
+    actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 220, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: null,
     comment: "温泉旅館で家族旅行。あの日の空気は、アルバムの中でも色褪せない。",
     tag: '日常',
-    trigger: { kind: 'travel', needPartner: false, needMarried: true, needChild: false }
+    trigger: { kind: 'travel', needPartner: true, needMarried: true, needChild: true }
   },
   {
     id: 45,
@@ -828,11 +828,31 @@ const PARTNER_CANDIDATES = {
     return meta ? meta.skillType : null;
   }
 
+  function recipeNeedsChild(recipe) {
+    if (!recipe) return false;
+    if (recipe.trigger && recipe.trigger.needChild) return true;
+    return (recipe.actors || []).some(a => a && a.charId === "child");
+  }
+
+  function hasChildren(state) {
+    return !!(state && Array.isArray(state.children) && state.children.length);
+  }
+
+  function sanitizeAlbumUnlocks(state) {
+    if (!state || !Array.isArray(state.unlockedAlbumIds)) return;
+    if (hasChildren(state)) return;
+    state.unlockedAlbumIds = state.unlockedAlbumIds.filter(id => {
+      if (id === 1) return true;
+      return !recipeNeedsChild(getRecipeById(id));
+    });
+  }
+
   function ensureAlbumState(state) {
     if (!state) return;
     if (!Array.isArray(state.unlockedAlbumIds)) state.unlockedAlbumIds = [1];
     if (!state.unlockedAlbumIds.includes(1)) state.unlockedAlbumIds.push(1);
     if (state._firstWorkSnap == null) state._firstWorkSnap = false;
+    sanitizeAlbumUnlocks(state);
   }
 
   function hasAlbum(state, id) {
@@ -853,8 +873,8 @@ const PARTNER_CANDIDATES = {
     }
     if (charId === "oyakata" || charId === "mentor") return "worker_veteran";
     if (charId === "child") {
-      if (state && state.children && state.children.length) return state.children[0];
-      return "child_boy";
+      if (hasChildren(state)) return state.children[0];
+      return null;
     }
     return charId;
   }
@@ -875,7 +895,9 @@ const PARTNER_CANDIDATES = {
     const bgSvg = SNAP_BACKGROUNDS[snap.bg] || SNAP_BACKGROUNDS.site_day;
     const actorsSvg = (snap.actors || []).map(actor => {
       const resolvedId = resolveCharacterId(actor.charId, state);
+      if (!resolvedId) return "";
       const charSvg = getCharacterSVG(resolvedId);
+      if (!charSvg) return "";
       const scale = actor.scale || 0.8;
       const scaleX = actor.flip ? -scale : scale;
       const translateX = actor.flip ? (actor.x + 200 * scale) : actor.x;
@@ -920,8 +942,17 @@ const PARTNER_CANDIDATES = {
     }
     if (t.needPartner && !(state && state.partnerId)) return false;
     if (t.needMarried && !(state && state.married)) return false;
-    if (t.needChild && !(state && state.children && state.children.length)) return false;
+    if ((t.needChild || recipeNeedsChild(recipe)) && !hasChildren(state)) return false;
     if (recipe.id === 1 && state && state._firstWorkSnap) return false;
+    return true;
+  }
+
+  function canUnlockRecipe(recipe, state) {
+    if (!recipe) return false;
+    const t = recipe.trigger || {};
+    if (t.needPartner && !(state && state.partnerId)) return false;
+    if (t.needMarried && !(state && state.married)) return false;
+    if ((t.needChild || recipeNeedsChild(recipe)) && !hasChildren(state)) return false;
     return true;
   }
 
@@ -929,29 +960,29 @@ const PARTNER_CANDIDATES = {
     ensureAlbumState(state);
     const kind = ctx && ctx.kind;
     const preferredTag = ctx && ctx.tag;
+    const justAddedChild = !!(state && state._justAddedChild);
+    if (state) state._justAddedChild = false;
 
     let candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && recipeMatchesTrigger(r, ctx || {}, state));
     if (kind === "work" && !state._firstWorkSnap) {
       const first = candidates.find(r => r.id === 1);
       if (first) candidates = [first];
     }
+    // 子ども誕生直後は誕生スナップを優先
+    if (justAddedChild) {
+      const birth = candidates.find(r => r.id === 18) || SNAP_RECIPES.find(r => r.id === 18 && !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
+      if (birth) candidates = [birth];
+    } else {
+      // 誕生していないのに子ども写真は出さない（二重防御）
+      candidates = candidates.filter(r => !recipeNeedsChild(r) || hasChildren(state));
+    }
     if (!candidates.length && preferredTag) {
-      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && r.tag === preferredTag).filter(r => {
-        const t = r.trigger || {};
-        if (t.needPartner && !state.partnerId) return false;
-        if (t.needMarried && !state.married) return false;
-        if (t.needChild && !(state.children && state.children.length)) return false;
-        return true;
-      });
+      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && r.tag === preferredTag && canUnlockRecipe(r, state));
+      if (!justAddedChild) candidates = candidates.filter(r => !recipeNeedsChild(r));
     }
     if (!candidates.length) {
-      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id)).filter(r => {
-        const t = r.trigger || {};
-        if (t.needPartner && !state.partnerId) return false;
-        if (t.needMarried && !state.married) return false;
-        if (t.needChild && !(state.children && state.children.length)) return false;
-        return true;
-      });
+      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
+      if (!justAddedChild) candidates = candidates.filter(r => !recipeNeedsChild(r));
     }
     if (!candidates.length) return null;
     const picked = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
