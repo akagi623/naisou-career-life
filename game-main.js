@@ -458,10 +458,10 @@ function generateTiles(mode) {
   return [
     { type: "blue", label: "仕事" }, { type: "yellow", label: "イベント" },
     { type: "blue", label: "仕事" }, { type: "green", label: "休日" },
-    { type: "yellow", label: "イベント" }, { type: "red", label: "ハプニング" },
+    { type: "yellow", label: "イベント" }, { type: "green", label: "休息" },
     { type: "blue", label: "仕事" }, { type: "yellow", label: "イベント" },
-    { type: "yellow", label: "イベント" }, { type: "blue", label: "仕事" },
-    { type: "yellow", label: "イベント" }, { type: "green", label: "休息" }
+    { type: "green", label: "休日" }, { type: "blue", label: "仕事" },
+    { type: "yellow", label: "イベント" }, { type: "red", label: "ハプニング" }
   ];
 }
 
@@ -706,10 +706,10 @@ function playDiceMove(steps) {
   }
   const completedLap = !yearTurned && state.pos < prevPos;
 
-  // 軽微な体力消費（詳細はイベント側）
-  const ageFactor = state.age >= 45 ? 1.45 : state.age >= 35 ? 1.2 : 1.0;
+  // 軽微な体力消費（詳細はイベント側）※サイコロ化で休息マス選択不可のため控えめに
+  const ageFactor = state.age >= 45 ? 1.35 : state.age >= 35 ? 1.15 : 1.0;
   const roleHpFactor = (state.role === "cm") ? 0.55 : (state.role === "ceo" && state.employees >= 2) ? 0.65 : 1.0;
-  state.hp -= Math.round(3 * state.hpDrainMult * ageFactor * roleHpFactor);
+  state.hp -= Math.round(2 * state.hpDrainMult * ageFactor * roleHpFactor);
   if (state.careerAdaptPenalty > 0) state.careerAdaptPenalty--;
 
   // 毎月自動収支（給料・生活費・ローン）＋独立系の売掛回収

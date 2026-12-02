@@ -96,13 +96,14 @@
     }
   }
 
-  /** 青4：黄5：緑1〜2：赤1〜2 程度 */
+  /** 青4：黄4：緑2〜3：赤1〜2 程度（サイコロ向けに休息多め） */
   function generateLifeTiles() {
     const bag = [];
     for (let i = 0; i < 4; i++) bag.push({ type: "blue", label: "仕事" });
-    for (let i = 0; i < 5; i++) bag.push({ type: "yellow", label: "イベント" });
+    for (let i = 0; i < 4; i++) bag.push({ type: "yellow", label: "イベント" });
     bag.push({ type: "green", label: "休日" });
-    if (Math.random() < 0.55) bag.push({ type: "green", label: "休息" });
+    bag.push({ type: "green", label: "休息" });
+    if (Math.random() < 0.75) bag.push({ type: "green", label: "休日" });
     else bag.push({ type: "red", label: "ハプニング" });
     bag.push({ type: "red", label: "ハプニング" });
     while (bag.length < 12) {
@@ -297,7 +298,7 @@
         choice(hard ? "気合いで完工を死守する" : "丁寧に仕上げる", hard ? "技能++ / 評価++ / 体力--" : "技能+ / 評価+ / 体力-", {
           craftExp: hard ? 14 : 9,
           evalScore: hard ? 8 : 4,
-          hp: hard ? -14 : -8,
+          hp: hard ? -9 : -5,
           promote: true,
           happiness: hard ? 2 : 1,
           cash: hard ? 2 : 0,
@@ -307,7 +308,7 @@
         choice("安全第一で無理しない", "体力温存 / 評価は控えめ", {
           craftExp: 5,
           evalScore: 2,
-          hp: -3,
+          hp: -2,
           happiness: 1,
           log: "無理せず安全に進めた。",
           bubble: "怪我なく帰れたのが一番だ。"
