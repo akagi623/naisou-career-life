@@ -302,7 +302,7 @@
         choice(hard ? "気合いで完工を死守する" : "丁寧に仕上げる", hard ? "技能++ / 評価++ / 体力--" : "技能+ / 評価+ / 体力-", {
           craftExp: hard ? 14 : 9,
           evalScore: hard ? 8 : 4,
-          hp: hard ? -9 : -5,
+          hp: hard ? -14 : -11,
           promote: true,
           happiness: hard ? 2 : 1,
           cash: hard ? 2 : 0,
@@ -312,7 +312,7 @@
         choice("安全第一で無理しない", "体力温存 / 評価は控えめ", {
           craftExp: 5,
           evalScore: 2,
-          hp: -2,
+          hp: -4,
           happiness: 1,
           log: "無理せず安全に進めた。",
           bubble: "怪我なく帰れたのが一番だ。"

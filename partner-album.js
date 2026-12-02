@@ -916,30 +916,38 @@ const PARTNER_CANDIDATES = {
     return composeSnapSVG(item, state);
   }
 
+  // 実際のイベントkind → 解放してよいレシピtrigger.kind
+  const EVENT_TO_RECIPE_KINDS = {
+    work: ["work"],
+    rest: ["rest"],
+    hobby: ["rest"],
+    pet: ["rest"],
+    drama: ["rest"],
+    care: ["rest", "family"],
+    encounter: ["encounter"],
+    date: ["date"],
+    propose: ["propose"],
+    family: ["family"],
+    edu: ["edu"],
+    cm_study: ["cm_study", "edu"],
+    cm_exam: ["cm_study", "edu"],
+    house: ["house"],
+    car: ["car"],
+    trouble: ["trouble"],
+    illness: ["illness"],
+    money_trouble: ["trouble"],
+    travel: ["travel"],
+    career: ["career"],
+    payday: ["payday"]
+  };
+
   function recipeMatchesTrigger(recipe, ctx, state) {
     const t = recipe.trigger || {};
     const kind = ctx && ctx.kind;
-    if (t.kind && kind) {
-      const aliases = {
-        work: ["work"],
-        rest: ["rest"],
-        encounter: ["encounter"],
-        date: ["date"],
-        propose: ["propose"],
-        family: ["family"],
-        edu: ["edu"],
-        cm_study: ["cm_study"],
-        house: ["house"],
-        car: ["car"],
-        trouble: ["trouble", "money_trouble"],
-        illness: ["illness"],
-        travel: ["travel"],
-        career: ["work", "cm_study", "career"],
-        payday: ["work", "payday"]
-      };
-      const okKinds = aliases[t.kind] || [t.kind];
-      if (!okKinds.includes(kind)) return false;
-    }
+    // 出来事と連動させるため、kind必須・緩いフォールバック禁止
+    if (!kind || !t.kind) return false;
+    const allowed = EVENT_TO_RECIPE_KINDS[kind] || [kind];
+    if (!allowed.includes(t.kind)) return false;
     if (t.needPartner && !(state && state.partnerId)) return false;
     if (t.needMarried && !(state && state.married)) return false;
     if ((t.needChild || recipeNeedsChild(recipe)) && !hasChildren(state)) return false;
@@ -956,34 +964,50 @@ const PARTNER_CANDIDATES = {
     return true;
   }
 
+  function preferRecipe(candidates, pred) {
+    const hit = candidates.filter(pred);
+    return hit.length ? hit : candidates;
+  }
+
   function unlockSnapForEvent(state, ctx) {
     ensureAlbumState(state);
     const kind = ctx && ctx.kind;
-    const preferredTag = ctx && ctx.tag;
+    if (!kind) return null;
+    const fx = (ctx && ctx.fx) || {};
     const justAddedChild = !!(state && state._justAddedChild);
     if (state) state._justAddedChild = false;
 
     let candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && recipeMatchesTrigger(r, ctx || {}, state));
-    if (kind === "work" && !state._firstWorkSnap) {
-      const first = candidates.find(r => r.id === 1);
-      if (first) candidates = [first];
-    }
-    // 子ども誕生直後は誕生スナップを優先
-    if (justAddedChild) {
-      const birth = candidates.find(r => r.id === 18) || SNAP_RECIPES.find(r => r.id === 18 && !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
-      if (birth) candidates = [birth];
-    } else {
-      // 誕生していないのに子ども写真は出さない（二重防御）
+    if (!justAddedChild) {
       candidates = candidates.filter(r => !recipeNeedsChild(r) || hasChildren(state));
     }
-    if (!candidates.length && preferredTag) {
-      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && r.tag === preferredTag && canUnlockRecipe(r, state));
-      if (!justAddedChild) candidates = candidates.filter(r => !recipeNeedsChild(r));
+
+    // マイルストーンは出来事と1:1で優先
+    if (justAddedChild) {
+      const birth = SNAP_RECIPES.find(r => r.id === 18 && !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
+      if (birth) candidates = [birth];
+    } else if (fx.marry) {
+      candidates = preferRecipe(candidates, r => r.id === 15);
+    } else if (fx.takeCm1 || fx.takeCm2) {
+      candidates = preferRecipe(candidates, r => r.id === 13);
+    } else if (fx.specialEduId) {
+      candidates = preferRecipe(candidates, r => r.trigger && r.trigger.kind === "edu");
+    } else if (fx.buyCar || fx.carProgress) {
+      candidates = preferRecipe(candidates, r => r.id === 17 || (r.trigger && r.trigger.kind === "car"));
+    } else if (fx.houseProgress || fx.addLoan) {
+      candidates = preferRecipe(candidates, r => r.trigger && r.trigger.kind === "house");
+    } else if (kind === "work" && !state._firstWorkSnap) {
+      const first = candidates.find(r => r.id === 1);
+      if (first) candidates = [first];
+    } else if (kind === "career") {
+      candidates = preferRecipe(candidates, r => r.trigger && r.trigger.kind === "career");
+    } else if (kind === "encounter") {
+      candidates = preferRecipe(candidates, r => r.id === 6);
+    } else if (kind === "propose" && !fx.marry) {
+      candidates = preferRecipe(candidates, r => r.id === 14);
     }
-    if (!candidates.length) {
-      candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
-      if (!justAddedChild) candidates = candidates.filter(r => !recipeNeedsChild(r));
-    }
+
+    // 該当イベントに紐づく写真がなければ解放しない（無関係フォールバック禁止）
     if (!candidates.length) return null;
     const picked = candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
     state.unlockedAlbumIds.push(picked.id);
@@ -992,18 +1016,20 @@ const PARTNER_CANDIDATES = {
   }
 
   function unlockRandomAlbumPhoto(state, preferredTag) {
-    return unlockSnapForEvent(state, { tag: preferredTag });
+    // 互換API：タグだけでは解放しない
+    return null;
   }
 
   function albumTagForEventKind(kind) {
     if (kind === "work") return "仕事";
     if (kind === "encounter" || kind === "date" || kind === "propose") return "恋愛";
     if (kind === "family") return "家族";
-    if (kind === "edu" || kind === "cm_study") return "資格";
+    if (kind === "edu" || kind === "cm_study" || kind === "cm_exam") return "資格";
     if (kind === "illness" || kind === "trouble" || kind === "money_trouble") return "試練";
     if (kind === "house") return "建築";
     if (kind === "car") return "資産";
-    if (kind === "rest" || kind === "hobby" || kind === "travel" || kind === "pet") return "日常";
+    if (kind === "career") return "キャリア";
+    if (kind === "rest" || kind === "hobby" || kind === "travel" || kind === "pet" || kind === "drama" || kind === "care") return "日常";
     return null;
   }
 

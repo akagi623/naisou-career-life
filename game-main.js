@@ -893,12 +893,13 @@ function openLifeTileEvent(tile, onDone) {
         if (b) b.textContent = state._pendingBubble;
         state._pendingBubble = null;
       }
-      // イベント後にアルバム写真を1枚解放（レシピ条件優先）
-      if (typeof PartnerAlbum !== "undefined") {
-        const tag = PartnerAlbum.albumTagForEventKind(ev.kind);
-        const shot = PartnerAlbum.unlockSnapForEvent
-          ? PartnerAlbum.unlockSnapForEvent(state, { kind: ev.kind, tag })
-          : PartnerAlbum.unlockRandomAlbumPhoto(state, tag);
+      // イベント後にアルバム写真を1枚解放（出来事kindと厳密連動）
+      if (typeof PartnerAlbum !== "undefined" && PartnerAlbum.unlockSnapForEvent) {
+        const shot = PartnerAlbum.unlockSnapForEvent(state, {
+          kind: ev.kind,
+          tag: PartnerAlbum.albumTagForEventKind(ev.kind),
+          fx: c.fx || {}
+        });
         if (shot) showAlbumUnlockToast(shot);
       }
       if (typeof onDone === "function") onDone();
@@ -1018,7 +1019,8 @@ function checkCareerMilestone() {
             addLog("【選択】管理職にはならず、純粋な職人として技術を極める道を選んだ。");
           }
         }
-      ]
+      ],
+      { kind: "career" }
     );
     return true;
   }
@@ -1058,7 +1060,8 @@ function checkCareerMilestone() {
             addLog("【継続】今の会社で信頼を積み重ねる道を選んだ。");
           }
         }
-      ]
+      ],
+      { kind: "career" }
     );
     return true;
   }
@@ -1089,7 +1092,8 @@ function checkCareerMilestone() {
               addLog("【継続】人を雇うリスクは取らず、一流の一人親方として生きる道を選んだ。");
             }
           }
-        ]
+        ],
+        { kind: "career" }
       );
       return true;
     } else if (state.role !== "ceo") {
@@ -1122,7 +1126,8 @@ function checkCareerMilestone() {
             label: "今の立場のまま突き進む",
             action: () => { addLog("【継続】今の環境でさらなる高みを目指す。"); }
           }
-        ]
+        ],
+        { kind: "career" }
       );
       return true;
     }
@@ -1636,7 +1641,7 @@ function drawRadarChart() {
 }
 
 // ==================== 9. モーダル＆セーブ機能 ====================
-function showEventModal(title, body, choices) {
+function showEventModal(title, body, choices, albumCtx) {
   state.isEventOpen = true;
   const badge = document.getElementById("modal-type-badge");
   const emoji = document.getElementById("modal-header-emoji");
@@ -1660,6 +1665,13 @@ function showEventModal(title, body, choices) {
       document.getElementById("modal-event").classList.remove("active");
       state.isEventOpen = false;
       c.action();
+      if (albumCtx && typeof PartnerAlbum !== "undefined" && PartnerAlbum.unlockSnapForEvent) {
+        const shot = PartnerAlbum.unlockSnapForEvent(state, {
+          kind: albumCtx.kind || "career",
+          fx: albumCtx.fx || { career: true }
+        });
+        if (shot) showAlbumUnlockToast(shot);
+      }
       if (state) {
         generateCards();
         renderAll();
