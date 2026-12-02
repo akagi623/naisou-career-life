@@ -514,26 +514,40 @@ window.CHAR_LIBRARY = {
     label: "一級建築士・ハルト",
     roleHints: ["partner", "male"],
     svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
-  <g id="hair-back"></g>
+  <g id="hair-back">
+    <path d="M 60 88 C 56 108, 60 124, 68 130 L 132 130 C 140 124, 144 108, 140 88 Z" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  </g>
   <g id="body">
-    <path d="M 62 258 L 70 196 C 74 184, 126 184, 130 196 L 138 258 Z" fill="#1E3A8A" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
-    <rect x="78" y="200" width="44" height="52" rx="4" fill="#E2E8F0" stroke="#1E293B" stroke-width="3"/>
-    <line x1="86" y1="214" x2="114" y2="214" stroke="#94A3B8" stroke-width="2"/>
-    <line x1="86" y1="226" x2="114" y2="226" stroke="#94A3B8" stroke-width="2"/>
+    <path d="M 70 214 L 68 258 L 94 258 L 98 224 L 102 224 L 106 258 L 132 258 L 130 214 Z" fill="#334155" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="64" y="254" width="32" height="14" rx="6" fill="#451A03" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="104" y="254" width="32" height="14" rx="6" fill="#451A03" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="91" y="132" width="18" height="22" rx="6" fill="#FFE4D6" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 64 152 C 74 146, 126 146, 136 152 L 132 216 L 68 216 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 70 152 L 130 152 L 128 214 L 72 214 Z" fill="#1E3A8A" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+    <polygon points="88,150 100,174 112,150" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <polygon points="97,154 103,154 102,172 98,172" fill="#0284C7"/>
+    <path d="M 66 156 L 54 196" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 66 156 L 54 196" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M 134 156 L 146 196" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 134 156 L 146 196" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="128" y="176" width="34" height="26" rx="4" fill="#0F172A" stroke="#1E293B" stroke-width="3"/>
+    <line x1="128" y1="184" x2="162" y2="184" stroke="#38BDF8" stroke-width="2.5"/>
   </g>
   <g id="head">
     <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFE4D6" stroke="#1E293B" stroke-width="4"/>
   </g>
   <g id="face">
-    <ellipse cx="80" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="4.5" fill="#1E3A8A"/>
-    <ellipse cx="120" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="4.5" fill="#1E3A8A"/>
+    <ellipse cx="80" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="81" cy="102" r="4.5" fill="#1E3A8A"/>
+    <ellipse cx="120" cy="102" rx="9" ry="6.5" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="119" cy="102" r="4.5" fill="#1E3A8A"/>
     <rect x="67" y="94" width="26" height="16" rx="4" fill="none" stroke="#334155" stroke-width="2.8"/>
     <rect x="107" y="94" width="26" height="16" rx="4" fill="none" stroke="#334155" stroke-width="2.8"/>
     <line x1="93" y1="101" x2="107" y2="101" stroke="#334155" stroke-width="2.8"/>
     <path d="M 90 123 Q 100 130 110 123" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
   </g>
   <g id="hair-front">
-    <path d="M 58 96 C 56 48, 144 48, 142 96 L 132 82 Q 112 90 100 72 Q 86 90 68 82 Z" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+    <path d="M 58 96 C 56 48, 144 48, 142 96 L 132 82 Q 112 90 100 72 Q 86 90 68 82 Z" fill="#1E293B" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
   </g>
 </svg>`
   },
@@ -544,20 +558,33 @@ window.CHAR_LIBRARY = {
     svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
   <g id="hair-back"></g>
   <g id="body">
-    <path d="M 60 258 L 68 194 C 72 182, 128 182, 132 194 L 140 258 Z" fill="#F97316" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
-    <rect x="74" y="198" width="52" height="18" rx="3" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+    <path d="M 62 214 L 54 258 L 90 258 L 96 226 L 104 226 L 110 258 L 146 258 L 138 214 Z" fill="#3F6212" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="52" y="254" width="40" height="14" rx="7" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+    <rect x="108" y="254" width="40" height="14" rx="7" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+    <rect x="90" y="132" width="20" height="22" rx="6" fill="#F3C3A6" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 60 152 C 72 146, 128 146, 140 152 L 136 216 L 64 216 Z" fill="#1E293B" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 62 156 L 48 198" stroke="#F3C3A6" stroke-width="13" stroke-linecap="round"/>
+    <path d="M 62 156 L 48 198" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M 138 156 L 152 198" stroke="#F3C3A6" stroke-width="13" stroke-linecap="round"/>
+    <path d="M 138 156 L 152 198" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="62" y="206" width="76" height="11" rx="4" fill="#F97316" stroke="#1E293B" stroke-width="2.5"/>
   </g>
   <g id="head">
     <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#F3C3A6" stroke="#1E293B" stroke-width="4"/>
   </g>
   <g id="face">
-    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="5" fill="#78350F"/>
-    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="5" fill="#78350F"/>
+    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="81" cy="102" r="5" fill="#78350F"/>
+    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="119" cy="102" r="5" fill="#78350F"/>
+    <path d="M 68 90 L 89 93" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 132 90 L 111 93" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
     <path d="M 88 122 Q 100 134 114 120" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
   </g>
   <g id="hair-front">
-    <path d="M 56 92 L 64 56 L 80 68 L 96 48 L 110 68 L 126 52 L 142 92 L 130 82 Q 100 74 70 82 Z" fill="#451A03" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 56 92 L 64 56 L 80 68 L 96 48 L 110 68 L 126 52 L 142 92 L 130 82 Q 100 74 70 82 Z" fill="#451A03" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
     <rect x="58" y="72" width="84" height="11" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+    <polygon points="140,74 156,66 152,82" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
   </g>
 </svg>`
   },
@@ -568,20 +595,28 @@ window.CHAR_LIBRARY = {
     svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
   <g id="hair-back"></g>
   <g id="body">
-    <path d="M 60 258 L 68 196 C 72 184, 128 184, 132 196 L 140 258 Z" fill="#DC2626" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
-    <rect x="86" y="206" width="28" height="28" rx="3" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
-    <text x="100" y="226" text-anchor="middle" font-size="14" font-weight="900" fill="#0F172A">救</text>
+    <path d="M 66 214 L 62 258 L 94 258 L 98 224 L 102 224 L 106 258 L 138 258 L 134 214 Z" fill="#EA580C" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="60" y="254" width="36" height="14" rx="7" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+    <rect x="104" y="254" width="36" height="14" rx="7" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+    <rect x="90" y="132" width="20" height="22" rx="6" fill="#F6C5A8" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 60 152 C 72 146, 128 146, 140 152 L 136 216 L 64 216 Z" fill="#F97316" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 76 150 L 76 216 M 124 150 L 124 216" stroke="#FEF08A" stroke-width="6"/>
+    <rect x="64" y="196" width="72" height="9" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>
   </g>
   <g id="head">
     <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFD5BC" stroke="#1E293B" stroke-width="4"/>
   </g>
   <g id="face">
-    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="81" cy="102" r="5" fill="#1E293B"/>
-    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/><circle cx="119" cy="102" r="5" fill="#1E293B"/>
+    <ellipse cx="80" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="81" cy="102" r="5" fill="#1E293B"/>
+    <ellipse cx="120" cy="102" rx="9.5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <circle cx="119" cy="102" r="5" fill="#1E293B"/>
+    <path d="M 68 90 Q 80 86 90 91" fill="none" stroke="#1E293B" stroke-width="3.8" stroke-linecap="round"/>
+    <path d="M 132 90 Q 120 86 110 91" fill="none" stroke="#1E293B" stroke-width="3.8" stroke-linecap="round"/>
     <path d="M 88 122 Q 100 135 112 122 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.8"/>
   </g>
   <g id="hair-front">
-    <path d="M 58 92 C 56 48, 144 48, 142 92 L 132 78 Q 112 86 100 72 Q 88 86 68 78 Z" fill="#0F172A" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 58 92 C 56 48, 144 48, 142 92 L 132 78 Q 112 86 100 72 Q 88 86 68 78 Z" fill="#0F172A" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
   </g>
 </svg>`
   },
@@ -592,9 +627,16 @@ window.CHAR_LIBRARY = {
     svg: `<svg viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg" class="char-svg">
   <g id="hair-back"></g>
   <g id="body">
-    <path d="M 62 258 L 70 196 C 74 184, 126 184, 130 196 L 138 258 Z" fill="#78350F" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
-    <rect x="78" y="204" width="44" height="40" rx="6" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
-    <circle cx="100" cy="224" r="8" fill="#D97706" stroke="#1E293B" stroke-width="2"/>
+    <path d="M 70 214 L 68 258 L 94 258 L 98 224 L 102 224 L 106 258 L 132 258 L 130 214 Z" fill="#1E293B" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="64" y="254" width="32" height="14" rx="6" fill="#78350F" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="104" y="254" width="32" height="14" rx="6" fill="#78350F" stroke="#1E293B" stroke-width="3.5"/>
+    <rect x="91" y="132" width="18" height="22" rx="6" fill="#FFE8DC" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 64 152 C 74 146, 126 146, 136 152 L 132 216 L 68 216 Z" fill="#FEF3C7" stroke="#1E293B" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 74 162 L 126 162 L 130 226 L 70 226 Z" fill="#92400E" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M 134 156 L 146 190" stroke="#FEF3C7" stroke-width="11" stroke-linecap="round"/>
+    <path d="M 134 156 L 146 190" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="136" y="182" width="18" height="18" rx="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+    <path d="M 142 176 Q 145 170 142 164" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"/>
   </g>
   <g id="head">
     <path d="M 60 80 C 60 50, 140 50, 140 80 L 138 110 C 138 130, 118 142, 100 142 C 82 142, 62 130, 62 110 Z" fill="#FFE8DC" stroke="#1E293B" stroke-width="4"/>
@@ -602,10 +644,12 @@ window.CHAR_LIBRARY = {
   <g id="face">
     <path d="M 72 103 Q 81 95 90 103" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
     <path d="M 110 103 Q 119 95 128 103" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+    <ellipse cx="69" cy="113" rx="5.5" ry="3" fill="#FB7185" opacity="0.45"/>
+    <ellipse cx="131" cy="113" rx="5.5" ry="3" fill="#FB7185" opacity="0.45"/>
     <path d="M 90 121 Q 100 132 110 121 Z" fill="#FB7185" stroke="#1E293B" stroke-width="2.5"/>
   </g>
   <g id="hair-front">
-    <path d="M 56 98 C 54 48, 146 48, 144 98 Q 128 84 114 90 Q 100 80 86 90 Q 72 84 56 98 Z" fill="#78350F" stroke="#1E293B" stroke-width="3.5"/>
+    <path d="M 56 98 C 54 48, 146 48, 144 98 Q 128 84 114 90 Q 100 80 86 90 Q 72 84 56 98 Z" fill="#78350F" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
   </g>
 </svg>`
   },
