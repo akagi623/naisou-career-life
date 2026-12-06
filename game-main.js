@@ -614,6 +614,7 @@ async function rollSvgDice() {
 }
 
 async function onDiceClick() {
+  if (Date.now() < diceInputLockUntil) return;
   if (!state || state.isBoardFlipping || state.isEventOpen || state.isPieceMoving || state.isDiceRolling) return;
   if (typeof playSelectSe === "function") playSelectSe();
   state.isDiceRolling = true;
@@ -1553,9 +1554,31 @@ function renderLifeStatus() {
   `;
 }
 
+let diceInputLockUntil = 0;
+function lockDiceInput(ms) {
+  diceInputLockUntil = Date.now() + (ms || 450);
+}
+
 function showMainScreen() {
+  // 能力画面の「戻る」タップが、再表示されたサイコロに貫通して誤ロールしないようにする
+  lockDiceInput(500);
+  const diceWrapper = document.getElementById("svgDiceWrapper");
+  if (diceWrapper) diceWrapper.classList.remove("dice-rolling");
+  const shockwave = document.getElementById("diceShockwave");
+  if (shockwave) {
+    shockwave.classList.remove("shockwave-active");
+    shockwave.style.display = "none";
+  }
+  const resultBadge = document.getElementById("diceResultBadge");
+  if (resultBadge) resultBadge.classList.remove("result-pop");
   switchScreen("screen-main");
   renderAll();
+  setDiceInteractive(false);
+  setTimeout(() => {
+    if (!state) return;
+    const busy = !!(state.isBoardFlipping || state.isEventOpen || state.isPieceMoving || state.isDiceRolling);
+    setDiceInteractive(!busy && Date.now() >= diceInputLockUntil);
+  }, 520);
 }
 
 function switchScreen(id) {

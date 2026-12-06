@@ -1467,7 +1467,7 @@
   <div id="screen-status" class="screen">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <div style="font-size:16px;font-weight:800;">キャリア総合評価・工程スキル</div>
-      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="showMainScreen()">← 戻る</button>
+      <button type="button" class="btn btn-outline btn-sm" style="width:auto;" onclick="event.preventDefault(); event.stopPropagation(); showMainScreen();">← 戻る</button>
     </div>
 
     <!-- 5角形レーダーチャート（白〜ライトグレー背景） -->
@@ -1587,10 +1587,10 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20260302f"></script>
-<script src="partner-album.js?v=20260302f"></script>
-<script src="life-system.js?v=20260302f"></script>
-<script src="game-main.js?v=20260302f"></script>
+<script src="chars-library.js?v=20260302g"></script>
+<script src="partner-album.js?v=20260302g"></script>
+<script src="life-system.js?v=20260302g"></script>
+<script src="game-main.js?v=20260302g"></script>
 
 </body>
 </html>
