@@ -1500,9 +1500,19 @@ function renderAll() {
     }
   }
   if (pSkill) {
-    pSkill.textContent = pMeta ? `${pMeta.skillName}` : "";
-    pSkill.title = pMeta ? pMeta.skillDesc : "";
-    pSkill.style.display = pMeta ? "block" : "none";
+    if (pMeta && state.married) {
+      pSkill.textContent = `内助の功：${pMeta.skillName}`;
+      pSkill.title = pMeta.skillDesc || "";
+      pSkill.style.display = "block";
+    } else if (pMeta && state.partnerId) {
+      pSkill.textContent = `結婚後：${pMeta.skillName}`;
+      pSkill.title = `${pMeta.skillDesc || ""}（結婚後に発動）`;
+      pSkill.style.display = "block";
+    } else {
+      pSkill.textContent = "";
+      pSkill.title = "";
+      pSkill.style.display = "none";
+    }
   }
   const albumCount = document.getElementById("ui-album-count");
   if (albumCount && typeof PartnerAlbum !== "undefined") {
@@ -1546,6 +1556,25 @@ function renderLifeStatus() {
   });
   if (state.certs.cm2) certNames.push("2級施工管理技士");
   if (state.certs.cm1) certNames.push("1級施工管理技士");
+  const pMeta = (typeof PartnerAlbum !== "undefined") ? PartnerAlbum.getPartnerMeta(state) : null;
+  let passiveBlock = "";
+  if (state.partnerId && pMeta) {
+    if (state.married) {
+      passiveBlock = `
+        <div style="margin-top:8px;padding:10px 12px;border:2px solid #86efac;background:#f0fdf4;border-radius:12px;">
+          <div style="font-size:11px;font-weight:900;color:#166534;">内助の功（発動中）</div>
+          <div style="font-size:13px;font-weight:900;margin-top:2px;">${pMeta.skillName}</div>
+          <div style="font-size:12px;color:#334155;margin-top:2px;line-height:1.45;">${pMeta.skillDesc}</div>
+        </div>`;
+    } else {
+      passiveBlock = `
+        <div style="margin-top:8px;padding:10px 12px;border:2px dashed #fdba74;background:#fff7ed;border-radius:12px;">
+          <div style="font-size:11px;font-weight:900;color:#c2410c;">内助の功（結婚後に発動）</div>
+          <div style="font-size:13px;font-weight:900;margin-top:2px;">${pMeta.skillName}</div>
+          <div style="font-size:12px;color:#334155;margin-top:2px;line-height:1.45;">${pMeta.skillDesc}</div>
+        </div>`;
+    }
+  }
   const partnerBlock = state.partnerId
     ? `<div style="display:flex;gap:10px;align-items:center;margin:8px 0;">
         <div style="width:64px;height:72px;border:2px solid #0f172a;border-radius:12px;overflow:hidden;background:#fff;">${getCharSvgById(state.partnerId).replace(/\s*piece-bounce/g, "")}</div>
@@ -1554,7 +1583,7 @@ function renderLifeStatus() {
           <div style="font-size:14px;font-weight:900;">${state.partnerName || "—"}</div>
           <div style="font-size:11px;color:#64748b;">親密度 ${state.intimacy}/100</div>
         </div>
-      </div>`
+      </div>${passiveBlock}`
     : `<div style="font-size:12px;color:#64748b;margin:6px 0;">まだパートナーはいません</div>`;
   const living = state.livingCost + (state.assets.drama ? 1 : 0) + (state.careGiving ? 3 : 0) + (state.assets.dog ? 1 : 0) + (state.insurance ? 1 : 0);
   box.innerHTML = `

@@ -824,6 +824,8 @@ const PARTNER_CANDIDATES = {
   }
 
   function getPartnerSkillType(state) {
+    // 内助の功は結婚後に発動
+    if (!state || !state.married) return null;
     const meta = getPartnerMeta(state);
     return meta ? meta.skillType : null;
   }
