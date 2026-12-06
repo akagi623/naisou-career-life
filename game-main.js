@@ -976,6 +976,7 @@ function tryPromoteCraftSkill(bonusChance) {
   if (s.putty === 0 && s.temoto >= 25) {
     s.putty = 12;
     addLog("【抜擢！】親方に「お前、パテ打ちやってみろ」と下地処理を任された！");
+    state._pendingAlbumId = 4; // 親方から譲り受けた腰道具
   } else if (s.flat === 0 && s.putty >= 25) {
     s.flat = 12;
     if (state.role === "apprentice") {

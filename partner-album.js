@@ -214,7 +214,7 @@ const PARTNER_CANDIDATES = {
     id: 1,
     snapId: 'snap_01',
     title: "初めての現場、親方の背中",
-    hint: "初めて仕事マスに止まる",
+    hint: "初めて青マス（仕事）に止まったとき",
     bg: 'site_sunset',
     actors: [{ charId: 'oyakata', x: 70, y: 55, scale: 0.82, flip: false }, { charId: 'player', x: 210, y: 70, scale: 0.78, flip: true }],
     prop: 'can_coffee',
@@ -226,7 +226,7 @@ const PARTNER_CANDIDATES = {
     id: 2,
     snapId: 'snap_02',
     title: "初めての基礎コンクリート打設",
-    hint: "仕事マスで作業する",
+    hint: "青マス：基礎コンクリート打設の現場",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 140, y: 65, scale: 0.85, flip: false }, { charId: 'oyakata', x: 250, y: 55, scale: 0.80, flip: true }],
     prop: 'tool_belt',
@@ -238,7 +238,7 @@ const PARTNER_CANDIDATES = {
     id: 3,
     snapId: 'snap_03',
     title: "休憩時間の缶コーヒー乾杯",
-    hint: "休日マス／休息",
+    hint: "緑マス（休日／休息）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 110, y: 70, scale: 0.80, flip: false }, { charId: 'oyakata', x: 230, y: 60, scale: 0.80, flip: true }],
     prop: 'can_coffee',
@@ -250,7 +250,7 @@ const PARTNER_CANDIDATES = {
     id: 4,
     snapId: 'snap_04',
     title: "親方から譲り受けた腰道具",
-    hint: "仕事で評価が上がる",
+    hint: "仕事で親方に抜擢されたとき",
     bg: 'site_day',
     actors: [{ charId: 'oyakata', x: 90, y: 55, scale: 0.85, flip: false }, { charId: 'player', x: 230, y: 75, scale: 0.80, flip: true }],
     prop: 'tool_belt',
@@ -262,7 +262,7 @@ const PARTNER_CANDIDATES = {
     id: 5,
     snapId: 'snap_05',
     title: "夕焼けの鉄骨フレーム",
-    hint: "仕事マス",
+    hint: "青マス：夕暮れの突貫仕上げ",
     bg: 'site_sunset',
     actors: [{ charId: 'player', x: 160, y: 70, scale: 0.88, flip: false }],
     prop: null,
@@ -274,7 +274,7 @@ const PARTNER_CANDIDATES = {
     id: 6,
     snapId: 'snap_06',
     title: "街角での運命的な出会い",
-    hint: "出会いイベント",
+    hint: "黄マス：出会いイベント",
     bg: 'park',
     actors: [{ charId: 'player', x: 90, y: 75, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 70, scale: 0.82, flip: true }],
     prop: null,
@@ -286,7 +286,7 @@ const PARTNER_CANDIDATES = {
     id: 7,
     snapId: 'snap_07',
     title: "週末カフェでドキドキランチ",
-    hint: "デート",
+    hint: "黄マス：デート（パートナーあり）",
     bg: 'cafe',
     actors: [{ charId: 'player', x: 95, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 220, y: 65, scale: 0.82, flip: true }],
     prop: 'cake',
@@ -298,7 +298,7 @@ const PARTNER_CANDIDATES = {
     id: 8,
     snapId: 'snap_08',
     title: "玉掛け技能講習・一発合格！",
-    hint: "特別教育",
+    hint: "黄マス：特別教育",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 150, y: 65, scale: 0.85, flip: false }],
     prop: 'cert',
@@ -310,7 +310,7 @@ const PARTNER_CANDIDATES = {
     id: 9,
     snapId: 'snap_09',
     title: "初めてのボーナス袋に大喜び",
-    hint: "給料日ボーナス",
+    hint: "黄マス：賞与イベント（低確率）",
     bg: 'home',
     actors: [{ charId: 'player', x: 150, y: 70, scale: 0.85, flip: false }],
     prop: 'money_bag',
@@ -322,7 +322,7 @@ const PARTNER_CANDIDATES = {
     id: 10,
     snapId: 'snap_10',
     title: "台風直撃！徹夜の養生シート作戦",
-    hint: "ハプニング",
+    hint: "赤マス：現場トラブル",
     bg: 'site_storm',
     actors: [{ charId: 'player', x: 120, y: 70, scale: 0.82, flip: false }, { charId: 'oyakata', x: 250, y: 55, scale: 0.80, flip: true }],
     prop: null,
@@ -334,7 +334,7 @@ const PARTNER_CANDIDATES = {
     id: 11,
     snapId: 'snap_11',
     title: "海辺のドライブデート",
-    hint: "デート",
+    hint: "黄マス：デート（パートナーあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'car_red',
@@ -346,7 +346,7 @@ const PARTNER_CANDIDATES = {
     id: 12,
     snapId: 'snap_12',
     title: "タワークレーンからの絶景",
-    hint: "仕事マス",
+    hint: "青マス：高所作業の現場",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 170, y: 50, scale: 0.85, flip: false }],
     prop: null,
@@ -358,7 +358,7 @@ const PARTNER_CANDIDATES = {
     id: 13,
     snapId: 'snap_13',
     title: "施工管理技士・合格証書",
-    hint: "施工管理の勉強",
+    hint: "黄マス：施工管理の勉強／試験合格",
     bg: 'home',
     actors: [{ charId: 'player', x: 150, y: 70, scale: 0.85, flip: false }],
     prop: 'cert',
@@ -370,7 +370,7 @@ const PARTNER_CANDIDATES = {
     id: 14,
     snapId: 'snap_14',
     title: "星空の下でのプロポーズ",
-    hint: "プロポーズ",
+    hint: "黄マス：プロポーズ（未婚）",
     bg: 'chapel',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 220, y: 65, scale: 0.82, flip: true }],
     prop: 'ring',
@@ -382,7 +382,7 @@ const PARTNER_CANDIDATES = {
     id: 15,
     snapId: 'snap_15',
     title: "チャペルで誓う永遠の愛",
-    hint: "結婚成立",
+    hint: "プロポーズ成功で結婚したとき",
     bg: 'chapel',
     actors: [{ charId: 'player', x: 95, y: 65, scale: 0.82, flip: false }, { charId: 'partner', x: 215, y: 60, scale: 0.84, flip: true }],
     prop: 'ring',
@@ -394,7 +394,7 @@ const PARTNER_CANDIDATES = {
     id: 16,
     snapId: 'snap_16',
     title: "マイホーム着工・地鎮祭の日",
-    hint: "マイホーム",
+    hint: "黄マス：マイホーム（パートナーあり）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'house_model',
@@ -406,7 +406,7 @@ const PARTNER_CANDIDATES = {
     id: 17,
     snapId: 'snap_17',
     title: "赤いオープンカー納車！",
-    hint: "車購入",
+    hint: "黄マス：車の購入（パートナーあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 90, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 210, y: 65, scale: 0.82, flip: true }],
     prop: 'car_red',
@@ -418,7 +418,7 @@ const PARTNER_CANDIDATES = {
     id: 18,
     snapId: 'snap_18',
     title: "かわいい子どもの誕生",
-    hint: "子ども誕生",
+    hint: "家族イベントで子どもが生まれたとき",
     bg: 'home',
     actors: [{ charId: 'player', x: 80, y: 70, scale: 0.78, flip: false }, { charId: 'partner', x: 170, y: 60, scale: 0.80, flip: true }, { charId: 'child', x: 280, y: 95, scale: 0.70, flip: false }],
     prop: null,
@@ -430,7 +430,7 @@ const PARTNER_CANDIDATES = {
     id: 19,
     snapId: 'snap_19',
     title: "家族みんなで公園ピクニック",
-    hint: "家族イベント",
+    hint: "黄マス：家族イベント（子どもあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 70, y: 70, scale: 0.78, flip: false }, { charId: 'partner', x: 170, y: 65, scale: 0.80, flip: true }, { charId: 'child', x: 280, y: 95, scale: 0.70, flip: false }],
     prop: 'bentou',
@@ -442,7 +442,7 @@ const PARTNER_CANDIDATES = {
     id: 20,
     snapId: 'snap_20',
     title: "独立開業の看板を掲げる日",
-    hint: "キャリアの節目",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 150, y: 65, scale: 0.88, flip: false }],
     prop: 'signboard',
@@ -454,7 +454,7 @@ const PARTNER_CANDIDATES = {
     id: 21,
     snapId: 'snap_21',
     title: "高層ビル最上階の棟上げ式",
-    hint: "関連イベントで解放",
+    hint: "青マス：高層棟上げの突貫現場",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -466,7 +466,7 @@ const PARTNER_CANDIDATES = {
     id: 22,
     snapId: 'snap_22',
     title: "夏祭りの花火大会デート",
-    hint: "関連イベントで解放",
+    hint: "黄マス：デート（パートナーあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'hanabi',
@@ -478,7 +478,7 @@ const PARTNER_CANDIDATES = {
     id: 23,
     snapId: 'snap_23',
     title: "親方と行く仕事終わりの銭湯",
-    hint: "関連イベントで解放",
+    hint: "緑マス（休日／休息）",
     bg: 'onsen',
     actors: [{ charId: 'oyakata', x: 80, y: 55, scale: 0.82, flip: false }, { charId: 'player', x: 230, y: 70, scale: 0.80, flip: true }],
     prop: 'can_coffee',
@@ -490,7 +490,7 @@ const PARTNER_CANDIDATES = {
     id: 24,
     snapId: 'snap_24',
     title: "新築デザイナーズ住宅の完工",
-    hint: "関連イベントで解放",
+    hint: "黄マス：マイホーム関連",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'house_model',
@@ -502,7 +502,7 @@ const PARTNER_CANDIDATES = {
     id: 25,
     snapId: 'snap_25',
     title: "子どもとお揃いヘルメット",
-    hint: "関連イベントで解放",
+    hint: "黄マス：家族イベント（子どもあり）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: null,
@@ -514,7 +514,7 @@ const PARTNER_CANDIDATES = {
     id: 26,
     snapId: 'snap_26',
     title: "結婚記念日のディナー",
-    hint: "関連イベントで解放",
+    hint: "黄マス：デート（既婚）",
     bg: 'cafe',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'cake',
@@ -526,7 +526,7 @@ const PARTNER_CANDIDATES = {
     id: 27,
     snapId: 'snap_27',
     title: "商店街アーケード改修",
-    hint: "関連イベントで解放",
+    hint: "青マス：商店街アーケード改修",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -538,7 +538,7 @@ const PARTNER_CANDIDATES = {
     id: 28,
     snapId: 'snap_28',
     title: "息ぴったりの溶接作業",
-    hint: "関連イベントで解放",
+    hint: "青マス：溶接作業の現場",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'tool_belt',
@@ -550,7 +550,7 @@ const PARTNER_CANDIDATES = {
     id: 29,
     snapId: 'snap_29',
     title: "一級建築士との設計会議",
-    hint: "関連イベントで解放",
+    hint: "黄マス：特別教育",
     bg: 'office',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'cert',
@@ -562,7 +562,7 @@ const PARTNER_CANDIDATES = {
     id: 30,
     snapId: 'snap_30',
     title: "レスキュー隊と合同防災訓練",
-    hint: "関連イベントで解放",
+    hint: "赤マス：トラブル／防災系",
     bg: 'site_storm',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -574,7 +574,7 @@ const PARTNER_CANDIDATES = {
     id: 31,
     snapId: 'snap_31',
     title: "休日のDIYウッドデッキ",
-    hint: "関連イベントで解放",
+    hint: "黄マス：マイホーム関連",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'house_model',
@@ -586,7 +586,7 @@ const PARTNER_CANDIDATES = {
     id: 32,
     snapId: 'snap_32',
     title: "自社ビル着工式",
-    hint: "関連イベントで解放",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'signboard',
@@ -598,7 +598,7 @@ const PARTNER_CANDIDATES = {
     id: 33,
     snapId: 'snap_33',
     title: "家族でマイカー旅行",
-    hint: "子どもがいると解放",
+    hint: "黄マス：家族イベント（子どもあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: 'car_red',
@@ -610,7 +610,7 @@ const PARTNER_CANDIDATES = {
     id: 34,
     snapId: 'snap_34',
     title: "秋の紅葉キャンプ",
-    hint: "関連イベントで解放",
+    hint: "緑マス（休日／休息）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -622,7 +622,7 @@ const PARTNER_CANDIDATES = {
     id: 35,
     snapId: 'snap_35',
     title: "小学校の遊具修理",
-    hint: "関連イベントで解放",
+    hint: "青マス：小学校の遊具修理",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'tool_belt',
@@ -634,7 +634,7 @@ const PARTNER_CANDIDATES = {
     id: 36,
     snapId: 'snap_36',
     title: "冬のイルミネーションデート",
-    hint: "関連イベントで解放",
+    hint: "黄マス：デート（パートナーあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: null,
@@ -646,7 +646,7 @@ const PARTNER_CANDIDATES = {
     id: 37,
     snapId: 'snap_37',
     title: "新入社員の指導デビュー",
-    hint: "関連イベントで解放",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'cert',
@@ -658,7 +658,7 @@ const PARTNER_CANDIDATES = {
     id: 38,
     snapId: 'snap_38',
     title: "病室の差し入れと笑顔",
-    hint: "パートナーがいる状態で怪我・入院する",
+    hint: "赤マス：体調不良（パートナーあり）",
     bg: 'hospital',
     actors: [{ charId: 'player', x: 70, y: 95, scale: 0.80, flip: false }, { charId: 'partner', x: 210, y: 80, scale: 0.85, flip: true }],
     prop: 'hospital_fruit',
@@ -670,7 +670,7 @@ const PARTNER_CANDIDATES = {
     id: 39,
     snapId: 'snap_39',
     title: "伝統木造の宮大工修行",
-    hint: "関連イベントで解放",
+    hint: "黄マス：特別教育",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -682,7 +682,7 @@ const PARTNER_CANDIDATES = {
     id: 40,
     snapId: 'snap_40',
     title: "テレビ取材を受けた日",
-    hint: "関連イベントで解放",
+    hint: "緑マス（休日／休息）",
     bg: 'cafe',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'bentou',
@@ -694,7 +694,7 @@ const PARTNER_CANDIDATES = {
     id: 41,
     snapId: 'snap_41',
     title: "愛妻弁当でフルパワー",
-    hint: "関連イベントで解放",
+    hint: "緑マス（休日／休息・パートナーあり）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'bentou',
@@ -706,7 +706,7 @@ const PARTNER_CANDIDATES = {
     id: 42,
     snapId: 'snap_42',
     title: "商業施設グランドオープン",
-    hint: "関連イベントで解放",
+    hint: "青マス：商業施設の突貫現場",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'signboard',
@@ -718,7 +718,7 @@ const PARTNER_CANDIDATES = {
     id: 43,
     snapId: 'snap_43',
     title: "子どもの運動会",
-    hint: "関連イベントで解放",
+    hint: "黄マス：家族イベント（子どもあり）",
     bg: 'park',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: null,
@@ -730,7 +730,7 @@ const PARTNER_CANDIDATES = {
     id: 44,
     snapId: 'snap_44',
     title: "温泉旅館で家族旅行",
-    hint: "子どもがいると解放",
+    hint: "黄マス：旅行（既婚・子どもあり）",
     bg: 'onsen',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 220, y: 65, scale: 0.82, flip: true }, { charId: 'child', x: 300, y: 100, scale: 0.65, flip: false }],
     prop: null,
@@ -742,7 +742,7 @@ const PARTNER_CANDIDATES = {
     id: 45,
     snapId: 'snap_45',
     title: "業界誌の表紙",
-    hint: "関連イベントで解放",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'cert',
@@ -754,7 +754,7 @@ const PARTNER_CANDIDATES = {
     id: 46,
     snapId: 'snap_46',
     title: "仲良し夫婦の日常",
-    hint: "関連イベントで解放",
+    hint: "黄マス：家族イベント（既婚）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: null,
@@ -766,7 +766,7 @@ const PARTNER_CANDIDATES = {
     id: 47,
     snapId: 'snap_47',
     title: "次世代へ受け継ぐ魂",
-    hint: "関連イベントで解放",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -778,7 +778,7 @@ const PARTNER_CANDIDATES = {
     id: 48,
     snapId: 'snap_48',
     title: "ランドマークタワー完成",
-    hint: "関連イベントで解放",
+    hint: "青マス：ランドマーク案件の突貫",
     bg: 'site_sunset',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: null,
@@ -790,7 +790,7 @@ const PARTNER_CANDIDATES = {
     id: 49,
     snapId: 'snap_49',
     title: "名建築の竣工",
-    hint: "関連イベントで解放",
+    hint: "黄マス：マイホーム関連",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'house_model',
@@ -802,7 +802,7 @@ const PARTNER_CANDIDATES = {
     id: 50,
     snapId: 'snap_50',
     title: "建設マスターの称号",
-    hint: "関連イベントで解放",
+    hint: "キャリア分岐（21／25／30歳）",
     bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
     prop: 'cert',
@@ -977,6 +977,40 @@ const PARTNER_CANDIDATES = {
     const justAddedChild = !!(state && state._justAddedChild);
     if (state) state._justAddedChild = false;
 
+    // 初回仕事は必ず No.1
+    if (kind === "work" && !state._firstWorkSnap) {
+      const first = getRecipeById(1);
+      if (first && !hasAlbum(state, 1)) {
+        state.unlockedAlbumIds.push(1);
+        state._firstWorkSnap = true;
+        return first;
+      }
+      state._firstWorkSnap = true;
+    }
+
+    // 選択側で指定された写真を最優先（出来事と写真の不一致を防ぐ）
+    const forcedIds = [];
+    if (fx.albumId) forcedIds.push(Number(fx.albumId));
+    if (Array.isArray(fx.albumIds)) fx.albumIds.forEach(id => forcedIds.push(Number(id)));
+    if (state && state._pendingAlbumId) {
+      forcedIds.unshift(Number(state._pendingAlbumId));
+      state._pendingAlbumId = null;
+    }
+
+    if (forcedIds.length) {
+      const forced = forcedIds
+        .map(id => getRecipeById(id))
+        .filter(r => r && !hasAlbum(state, r.id) && canUnlockRecipe(r, state));
+      if (!forced.length) return null;
+      const picked = forced[0];
+      state.unlockedAlbumIds.push(picked.id);
+      if (picked.id === 1 || kind === "work") state._firstWorkSnap = true;
+      return picked;
+    }
+
+    // 仕事は albumId 指定があるときだけ解放（上で処理済み）
+    if (kind === "work") return null;
+
     let candidates = SNAP_RECIPES.filter(r => !hasAlbum(state, r.id) && recipeMatchesTrigger(r, ctx || {}, state));
     if (!justAddedChild) {
       candidates = candidates.filter(r => !recipeNeedsChild(r) || hasChildren(state));
@@ -996,15 +1030,14 @@ const PARTNER_CANDIDATES = {
       candidates = preferRecipe(candidates, r => r.id === 17 || (r.trigger && r.trigger.kind === "car"));
     } else if (fx.houseProgress || fx.addLoan) {
       candidates = preferRecipe(candidates, r => r.trigger && r.trigger.kind === "house");
-    } else if (kind === "work" && !state._firstWorkSnap) {
-      const first = candidates.find(r => r.id === 1);
-      if (first) candidates = [first];
     } else if (kind === "career") {
       candidates = preferRecipe(candidates, r => r.trigger && r.trigger.kind === "career");
     } else if (kind === "encounter") {
       candidates = preferRecipe(candidates, r => r.id === 6);
     } else if (kind === "propose" && !fx.marry) {
       candidates = preferRecipe(candidates, r => r.id === 14);
+    } else if (kind === "payday") {
+      candidates = preferRecipe(candidates, r => r.id === 9);
     }
 
     // 該当イベントに紐づく写真がなければ解放しない（無関係フォールバック禁止）
@@ -1029,6 +1062,7 @@ const PARTNER_CANDIDATES = {
     if (kind === "house") return "建築";
     if (kind === "car") return "資産";
     if (kind === "career") return "キャリア";
+    if (kind === "payday") return "資金";
     if (kind === "rest" || kind === "hobby" || kind === "travel" || kind === "pet" || kind === "drama" || kind === "care") return "日常";
     return null;
   }

@@ -289,14 +289,28 @@
 
   function buildWorkEvent(state) {
     const hard = Math.random() < 0.35;
+    // 仕事内容とアルバム写真を一致させる（抽選でテーマ決定）
+    const themes = hard
+      ? [
+          { albumId: 21, title: "高層の棟上げが迫っている！", body: "最上階の工程が詰まっている。完工を死守するか？", log: "棟上げを乗り切り評価アップ！", bubble: "最上階、やり切った…！" },
+          { albumId: 42, title: "商業施設のオープン前夜", body: "グランドオープンに間に合わせる突貫工事だ。", log: "オープンに間に合わせた！", bubble: "間に合った…！" },
+          { albumId: 48, title: "ランドマーク案件の追い込み", body: "街の顔になる現場。ここで落とすわけにはいかない。", log: "ランドマーク現場を完工！", bubble: "これが自分の仕事だ" },
+          { albumId: 5, title: "夕暮れまでの突貫仕上げ", body: "日没までに鉄骨周りの仕上げを終わらせたい。", log: "夕焼けの中で仕上げを終えた。", bubble: "間に合った…！" }
+        ]
+      : [
+          { albumId: 2, title: "基礎コンクリートの打設", body: "バイブレーターと生コンの一日。丁寧に仕上げる？", log: "打設を丁寧に終えた。", bubble: "今日もクレームなし！" },
+          { albumId: 28, title: "溶接作業の一日", body: "息を合わせて火花を散らす。丁寧に仕上げる？", log: "溶接を丁寧に仕上げた。", bubble: "いい火だ" },
+          { albumId: 27, title: "商店街アーケードの改修", body: "通行人に気を配りながらの改修作業。", log: "アーケード改修を丁寧に終えた。", bubble: "街が少し綺麗に" },
+          { albumId: 35, title: "小学校の遊具修理", body: "子どもの手が触れる場所。雑にはできない。", log: "遊具修理を丁寧に終えた。", bubble: "安全第一だ" },
+          { albumId: 12, title: "高所からの墨出し・確認", body: "タワークレーン下の高所作業。丁寧に確認する？", log: "高所の確認作業を終えた。", bubble: "景色は良いが緊張する" }
+        ];
+    const theme = themes[Math.floor(Math.random() * themes.length)];
     return {
       kind: "work",
       badge: "仕事",
       emoji: "🏗️",
-      title: hard ? "突貫の現場が舞い込んだ！" : "いつもの現場作業",
-      body: hard
-        ? "工期が迫っている。どう動く？"
-        : "養生から仕上げまで、今日も腕が試される。",
+      title: theme.title,
+      body: theme.body,
       visual: "🔨",
       choices: [
         choice(hard ? "気合いで完工を死守する" : "丁寧に仕上げる", hard ? "技能++ / 評価++ / 体力--" : "技能+ / 評価+ / 体力-", {
@@ -306,14 +320,16 @@
           promote: true,
           happiness: hard ? 2 : 1,
           cash: hard ? 2 : 0,
-          log: hard ? "難現場を乗り切り評価アップ！" : "現場を無難にこなした。",
-          bubble: hard ? "やり切った…！手当も少し出た！" : "今日もクレームなし！"
+          albumId: theme.albumId,
+          log: theme.log,
+          bubble: theme.bubble
         }),
-        choice("安全第一で無理しない", "体力温存 / 評価は控えめ", {
+        choice("安全第一で無理しない", "体力温存 / 評価は控えめ（アルバムなし）", {
           craftExp: 5,
           evalScore: 2,
           hp: -4,
           happiness: 1,
+          // 安全策は「いまの現場写真」と結びにくいので解放しない
           log: "無理せず安全に進めた。",
           bubble: "怪我なく帰れたのが一番だ。"
         })
@@ -432,6 +448,9 @@
 
     // その他
     pool.push("pet", "travel", "hobby", "drama", "care");
+
+    // 賞与：かなり低確率（プールに稀にだけ入れる）
+    if (Math.random() < 0.10) pool.push("bonus");
 
     const key = pick(pool);
     return lifeEventByKey(state, key);
@@ -854,6 +873,35 @@
           choice("軽めにテキストを読む", "勉強+1", {
             cmStudy: 1, hp: -4,
             log: "少しだけ勉強した。", bubble: "コツコツが正義"
+          })
+        ]
+      };
+    }
+
+    if (key === "bonus") {
+      const monthly = Math.max(1, Number(state.baseSalary) || 20);
+      const bonus = monthly * 2;
+      return {
+        kind: "payday",
+        badge: "賞与",
+        emoji: "🧧",
+        title: "賞与が支給された！",
+        body: `通常月給（${monthly}万）の2ヶ月分が、今月の給与に上乗せで入る。`,
+        visual: "💰",
+        choices: [
+          choice("ありがたく受け取る", `資金+${bonus}万（月給×2）`, {
+            cash: bonus,
+            albumId: 9,
+            happiness: 6,
+            log: `【賞与】月給の2ヶ月分（+${bonus}万）が支給された！`,
+            bubble: "ボーナスだ…！"
+          }),
+          choice("将来に備えて冷静に記帳する", `資金+${bonus}万 / 幸福+`, {
+            cash: bonus,
+            albumId: 9,
+            happiness: 3,
+            log: `【賞与】+${bonus}万を受け取り、家計に計上した。`,
+            bubble: "計画的に使おう"
           })
         ]
       };
