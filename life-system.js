@@ -89,11 +89,98 @@
     }
     if (state.illnessTurns == null) state.illnessTurns = 0;
     if (state.careGiving == null) state.careGiving = false;
+    if (state.insurance == null) state.insurance = false;
+    if (!state.yearSnap || !state.yearStats) resetYearTracking(state, true);
     if (global.PartnerAlbum && typeof global.PartnerAlbum.ensureAlbumState === "function") {
       global.PartnerAlbum.ensureAlbumState(state);
     } else if (!Array.isArray(state.unlockedAlbumIds)) {
       state.unlockedAlbumIds = [1];
     }
+  }
+
+  function skillTotals(state) {
+    const s = state.skills || {};
+    return ["temoto", "putty", "flat", "corner", "ceiling", "multi"]
+      .reduce((sum, k) => sum + (Number(s[k]) || 0), 0);
+  }
+
+  function resetYearTracking(state, initial) {
+    state.yearSnap = {
+      age: state.age,
+      cash: state.cash,
+      hp: state.hp,
+      happiness: state.happiness,
+      stress: state.stress || 0,
+      skillTotal: skillTotals(state),
+      roleLabel: state.roleLabel,
+      salary: state.baseSalary,
+      children: (state.children || []).length,
+      married: !!state.married,
+      insurance: !!state.insurance
+    };
+    state.yearStats = {
+      income: 0,
+      expense: 0,
+      bonus: 0,
+      gotSummerBonus: false,
+      gotWinterBonus: false,
+      milestones: [],
+      hpMin: state.hp,
+      startedAge: state.age
+    };
+    if (!initial && state.logs) {
+      // no-op; caller may log
+    }
+  }
+
+  function noteYearCash(state, delta) {
+    if (!state.yearStats) resetYearTracking(state, true);
+    if (delta > 0) state.yearStats.income += delta;
+    else if (delta < 0) state.yearStats.expense += -delta;
+  }
+
+  function noteYearMilestone(state, text) {
+    if (!state.yearStats) resetYearTracking(state, true);
+    if (text && state.yearStats.milestones.indexOf(text) < 0) {
+      state.yearStats.milestones.push(text);
+    }
+  }
+
+  function buildYearResult(state) {
+    ensureLifeState(state);
+    const snap = state.yearSnap || {};
+    const stats = state.yearStats || { income: 0, expense: 0, milestones: [] };
+    const skillGain = skillTotals(state) - (snap.skillTotal || 0);
+    const cashDelta = state.cash - (snap.cash || 0);
+    const happyDelta = (state.happiness || 0) - (snap.happiness || 0);
+    const hpDelta = state.hp - (snap.hp || 0);
+    const yearLabel = `${snap.age || state.age}歳の一年`;
+    let comment = "淡々と現場をこなした一年だった。";
+    if (cashDelta >= 20 && happyDelta >= 5) comment = "稼ぎも心も充実した、良い一年！";
+    else if (cashDelta >= 15) comment = "財布は厚くなった。来年は体も大事に。";
+    else if ((stats.hpMin || 100) <= 25 || hpDelta <= -30) comment = "体を削った一年。休息と働き方の見直しを。";
+    else if (skillGain >= 40) comment = "技術が大きく伸びた成長の一年！";
+    else if (stats.milestones && stats.milestones.length) comment = "人生の節目が詰まった、印象深い一年。";
+    else if (cashDelta < -10) comment = "出費がかさんだ一年。保険や節約が効きそう。";
+
+    return {
+      yearLabel,
+      fromAge: snap.age,
+      toAge: state.age,
+      income: Math.round(stats.income || 0),
+      expense: Math.round(stats.expense || 0),
+      bonus: Math.round(stats.bonus || 0),
+      net: Math.round(cashDelta),
+      skillGain: Math.round(skillGain),
+      hpDelta: Math.round(hpDelta),
+      happyDelta: Math.round(happyDelta),
+      hpMin: Math.round(stats.hpMin != null ? stats.hpMin : state.hp),
+      salaryNow: state.baseSalary,
+      roleLabel: state.roleLabel,
+      milestones: (stats.milestones || []).slice(),
+      comment,
+      insurance: !!state.insurance
+    };
   }
 
   /** 青3：黄3：緑4〜5：赤0〜1 程度（サイコロ向けに休息厚め） */
@@ -141,6 +228,7 @@
         paydayExtra = boosted;
       }
       state.cash += income + paydayExtra;
+      noteYearCash(state, income + paydayExtra);
       lines.push(`月給 +${income}万`);
       if (paydayExtra > 0) {
         lines.push(`内助の功（給料ボーナス）+${paydayExtra}万`);
@@ -151,8 +239,10 @@
     if (state.assets.drama) cost += 1;
     if (state.careGiving) cost += 3;
     if (state.assets.dog) cost += 1;
+    if (state.insurance) cost += 1;
     state.cash -= cost;
-    lines.push(`生活費 -${cost}万`);
+    noteYearCash(state, -cost);
+    lines.push(state.insurance ? `生活費・保険料 -${cost}万` : `生活費 -${cost}万`);
 
     // ローン返済
     const paidOff = [];
@@ -160,11 +250,16 @@
       if (loan.remain <= 0) return;
       const pay = Math.min(loan.monthly, loan.remain);
       state.cash -= pay;
+      noteYearCash(state, -pay);
       loan.remain -= pay;
       lines.push(`${loan.name}返済 -${pay}万`);
       if (loan.remain <= 0) paidOff.push(loan);
     });
     state.loans = (state.loans || []).filter(l => l.remain > 0);
+
+    if (state.yearStats) {
+      state.yearStats.hpMin = Math.min(state.yearStats.hpMin != null ? state.yearStats.hpMin : state.hp, state.hp);
+    }
 
     return { lines, paidOff, income, cost };
   }
@@ -176,8 +271,27 @@
     if (global.PartnerAlbum && typeof global.PartnerAlbum.applyPartnerPassivesToFx === "function") {
       effect = global.PartnerAlbum.applyPartnerPassivesToFx(state, fx, ctx || {});
     }
-    if (effect.cash) state.cash += effect.cash;
-    if (effect.hp) state.hp = clamp(state.hp + effect.hp, 0, state.maxHp);
+    if (effect.cash) {
+      let cashDelta = effect.cash;
+      if (cashDelta < 0 && state.insurance && effect.insurable !== false) {
+        const covered = Math.floor((-cashDelta) * 0.5);
+        if (covered > 0) {
+          cashDelta += covered; // 損失を半減
+          state.logs.unshift(`【保険】急な出費のうち ${covered}万を補償`);
+        }
+      }
+      state.cash += cashDelta;
+      noteYearCash(state, cashDelta);
+      if (cashDelta > 0 && (effect.albumId === 9 || fx.seasonBonus || fx.bonusPay)) {
+        state.yearStats.bonus = (state.yearStats.bonus || 0) + cashDelta;
+      }
+    }
+    if (effect.hp) {
+      state.hp = clamp(state.hp + effect.hp, 0, state.maxHp);
+      if (state.yearStats) {
+        state.yearStats.hpMin = Math.min(state.yearStats.hpMin != null ? state.yearStats.hpMin : state.hp, state.hp);
+      }
+    }
     if (effect.happiness) addHappy(state, effect.happiness);
     if (effect.intimacy) state.intimacy = clamp(state.intimacy + effect.intimacy, 0, 100);
     if (effect.salary) state.baseSalary += effect.salary;
@@ -232,12 +346,17 @@
       state.partnerId = fx.setPartnerId;
       state.partnerName = fx.partnerName || "パートナー";
     }
+    if (fx.buyInsurance && !state.insurance) {
+      state.insurance = true;
+      noteYearMilestone(state, "保険に加入");
+    }
     if (fx.marry && state.partnerId && !state.married) {
       state.married = true;
       state.marriedAtMonth = state.monthTotal;
       state.livingCost += 6;
       addHappy(state, 15);
       state.logs.unshift("【結婚】プロポーズ成功！二人の新生活が始まった（生活費+6万）");
+      noteYearMilestone(state, "結婚");
     }
     const shouldAddChild = !!fx.addChild ||
       (!!fx.rollChild && state.children.length < 2 && Math.random() < 0.45);
@@ -248,7 +367,11 @@
       addHappy(state, 12);
       state.logs.unshift("【家族】子どもが生まれた！生活費+4万／幸福度アップ");
       state._justAddedChild = true;
+      noteYearMilestone(state, "子ども誕生");
     }
+    if (fx.takeCm2) noteYearMilestone(state, "2級施工管理取得");
+    if (fx.takeCm1) noteYearMilestone(state, "1級施工管理取得");
+    if (fx.specialEduId) noteYearMilestone(state, "特別教育を修了");
 
     if (fx.addLoan) {
       state.loans.push({
@@ -359,19 +482,56 @@
   }
 
   function buildHappenEvent(state) {
+    // 夏場の赤マス：猛暑ダウン（大きめの体力削り）
+    if ((state.month === 7 || state.month === 8) && Math.random() < 0.5) {
+      const insured = !!state.insurance;
+      return {
+        kind: "illness",
+        badge: "猛暑",
+        emoji: "🥵",
+        title: "猛暑の現場でダウン…！",
+        body: insured
+          ? "熱中症気味で倒れたが、保険で診察費が少し楽になった。"
+          : "炎天下の作業で熱中症寸前。無理は禁物だ。",
+        visual: "☀️",
+        choices: [
+          choice("すぐに休んで手当を受ける", insured ? "体力-- / 資金-1（保険あり）" : "体力--- / 資金-3", {
+            hp: insured ? -18 : -28,
+            cash: insured ? -1 : -3,
+            stress: 8,
+            happiness: -4,
+            insurable: false,
+            log: "【猛暑】熱中症寸前で大きく体力を削った…",
+            bubble: "頭がくらくらする…"
+          }),
+          choice("水分だけ取ってその日は切り上げる", "体力-- / 評価-", {
+            hp: -14,
+            evalScore: -2,
+            stress: 5,
+            insurable: false,
+            log: "猛暑で早上がり。評価は少し下がった。",
+            bubble: "今日は撤退だ"
+          })
+        ]
+      };
+    }
+
     const roll = Math.random();
-    if (roll < 0.34) {
+    if (roll < 0.28) {
       const turns = 1 + Math.floor(Math.random() * 3);
+      const insured = !!state.insurance;
       return {
         kind: "illness",
         badge: "ハプニング",
         emoji: "🤒",
         title: "体調を崩してしまった…",
-        body: `医者から「しばらく安静に」と言われた（${turns}ターン収入ゼロ）。`,
+        body: insured
+          ? `医者から安静を指示された（${turns}ターン収入ゼロ）。保険で負担が軽い。`
+          : `医者から「しばらく安静に」と言われた（${turns}ターン収入ゼロ）。`,
         visual: "🏥",
         choices: [
           choice("素直に療養する", `収入0×${turns} / 体力回復`, {
-            illnessTurns: turns, hp: 15, happiness: -4, stress: -5,
+            illnessTurns: turns, hp: insured ? 20 : 15, happiness: -4, stress: -5,
             log: `【療養】${turns}ヶ月ほど収入が止まる…`, bubble: "無理は禁物だな…"
           }),
           choice("無理して現場に出る", "収入は維持だが体力・幸福ダウン", {
@@ -381,7 +541,7 @@
         ]
       };
     }
-    if (roll < 0.62) {
+    if (roll < 0.52) {
       return {
         kind: "trouble",
         badge: "ハプニング",
@@ -395,27 +555,97 @@
             log: "トラブルを段取りで乗り切った。", bubble: "なんとか納めた…！"
           }),
           choice("日程をずらして安全優先", "資金-3 / 体力+", {
-            cash: -3, hp: 5, happiness: -1,
+            cash: -3, hp: 5, happiness: -1, insurable: false,
             log: "無理せず工程を調整した。", bubble: "安全が一番。"
           })
         ]
       };
     }
+
+    // 急な出費系を個別イベントに分割
+    const expenses = [
+      {
+        title: "冷蔵庫が壊れた！",
+        body: "突然の故障。買い替えか修理か…",
+        emoji: "🧊",
+        pay: 6, nego: 3,
+        logPay: "家電の買い替えで出費…",
+        logNego: "修理でしのいだが出費は痛い。"
+      },
+      {
+        title: "交通違反の反則金",
+        body: "現場帰りのついでの寄り道が裏目に。",
+        emoji: "🚓",
+        pay: 4, nego: 2,
+        logPay: "反則金を支払った…",
+        logNego: "分割払いでなんとか凌いだ。"
+      },
+      {
+        title: "冠婚葬祭のご祝儀・香典",
+        body: "付き合いのある現場仲間の慶弔が重なった。",
+        emoji: "封筒",
+        pay: 5, nego: 2,
+        logPay: "慶弔費がかさんだ。",
+        logNego: "最小限の金額で参列した。"
+      },
+      {
+        title: "愛用の工具が折れた",
+        body: "替えを急遽調達しないと明日の工程が止まる。",
+        emoji: "🔧",
+        pay: 3, nego: 1,
+        logPay: "工具を買い直した。",
+        logNego: "中古でつなぎを調達した。"
+      },
+      {
+        title: "実家から急な援助の相談",
+        body: "親の医療費の一部を頼みたい、との連絡。",
+        emoji: "📞",
+        pay: 7, nego: 3,
+        logPay: "実家へ援助を送った。",
+        logNego: "できる範囲だけ援助した。"
+      }
+    ];
+    const ex = expenses[Math.floor(Math.random() * expenses.length)];
+    const insNote = state.insurance ? "（保険で半額補償の可能性）" : "";
     return {
       kind: "money_trouble",
-      badge: "ハプニング",
+      badge: "急な出費",
       emoji: "💸",
-      title: "急な出費！",
-      body: "家電が壊れた／交通違反／冠婚葬祭…どれかに当たった。",
-      visual: "🧾",
+      title: ex.title,
+      body: ex.body + insNote,
+      visual: ex.emoji === "封筒" ? "✉️" : ex.emoji,
       choices: [
-        choice("払うしかない", "資金-5 / ストレス+", {
-          cash: -5, stress: 6, happiness: -3,
-          log: "想定外の出費で財布が軽い…", bubble: "痛い出費だ…"
+        choice("払う", `資金-${ex.pay} / ストレス+`, {
+          cash: -ex.pay, stress: 6, happiness: -3, insurable: true,
+          log: ex.logPay, bubble: "痛い出費だ…"
         }),
-        choice("分割・交渉で凌ぐ", "資金-2 / 幸福-", {
-          cash: -2, happiness: -1,
-          log: "なんとか分割で凌いだ。", bubble: "今月は節約だ。"
+        choice("抑えめに対応する", `資金-${ex.nego} / 幸福-`, {
+          cash: -ex.nego, happiness: -1, insurable: true,
+          log: ex.logNego, bubble: "今月は節約だ。"
+        })
+      ]
+    };
+  }
+
+  function buildSeasonBonusEvent(state) {
+    const monthly = Math.max(1, Number(state.baseSalary) || 20);
+    const bonus = monthly * 2;
+    const season = state.month === 6 ? "夏の賞与" : "冬の賞与";
+    return {
+      kind: "payday",
+      badge: "季節賞与",
+      emoji: "🎁",
+      title: `${season}が入った！`,
+      body: `季節のボーナスとして、月給（${monthly}万）の2ヶ月分が上乗せされる。`,
+      visual: "💰",
+      choices: [
+        choice("喜んで受け取る", `資金+${bonus}万`, {
+          cash: bonus, albumId: 9, seasonBonus: true, bonusPay: true, happiness: 7,
+          log: `【${season}】+${bonus}万！`, bubble: "ボーナスだ…！"
+        }),
+        choice("将来に備えて貯金する", `資金+${bonus}万 / 幸福+`, {
+          cash: bonus, albumId: 9, seasonBonus: true, bonusPay: true, happiness: 4,
+          log: `【${season}】+${bonus}万を堅実に確保。`, bubble: "計画的に使おう"
         })
       ]
     };
@@ -423,6 +653,19 @@
 
   function buildLifeEvent(state) {
     ensureLifeState(state);
+
+    // 6月・12月：季節賞与を優先的に出す（各シーズン1回）
+    if (state.yearStats) {
+      if (state.month === 6 && !state.yearStats.gotSummerBonus && Math.random() < 0.75) {
+        state.yearStats.gotSummerBonus = true;
+        return buildSeasonBonusEvent(state);
+      }
+      if (state.month === 12 && !state.yearStats.gotWinterBonus && Math.random() < 0.75) {
+        state.yearStats.gotWinterBonus = true;
+        return buildSeasonBonusEvent(state);
+      }
+    }
+
     const pool = [];
 
     // 恋愛
@@ -445,6 +688,9 @@
     if (state.role === "cm" || state.role === "foreman" || state.certs.cmStudy > 0) {
       pool.push("cm_study", "cm_study");
     }
+
+    // 保険（未加入時のみ）
+    if (!state.insurance) pool.push("insurance");
 
     // その他
     pool.push("pet", "travel", "hobby", "drama", "care");
@@ -878,6 +1124,26 @@
       };
     }
 
+    if (key === "insurance" && !state.insurance) {
+      return {
+        kind: "insurance",
+        badge: "保険",
+        emoji: "🛡️",
+        title: "保険の勧誘が来た",
+        body: "月+1万の保険料で、急な出費の半分を補償してくれるプラン。入る？",
+        visual: "📄",
+        choices: [
+          choice("加入する", "初期-3万 / 以降毎月+1万 / 出費補償", {
+            cash: -3, buyInsurance: true, happiness: 2, insurable: false,
+            log: "【保険】加入した。急な出費に備えられる。", bubble: "安心料だな"
+          }),
+          choice("今は見送る", "", {
+            log: "保険は見送り。", bubble: "もう少し考えてから"
+          })
+        ]
+      };
+    }
+
     if (key === "bonus") {
       const monthly = Math.max(1, Number(state.baseSalary) || 20);
       const bonus = monthly * 2;
@@ -892,6 +1158,7 @@
           choice("ありがたく受け取る", `資金+${bonus}万（月給×2）`, {
             cash: bonus,
             albumId: 9,
+            bonusPay: true,
             happiness: 6,
             log: `【賞与】月給の2ヶ月分（+${bonus}万）が支給された！`,
             bubble: "ボーナスだ…！"
@@ -899,6 +1166,7 @@
           choice("将来に備えて冷静に記帳する", `資金+${bonus}万 / 幸福+`, {
             cash: bonus,
             albumId: 9,
+            bonusPay: true,
             happiness: 3,
             log: `【賞与】+${bonus}万を受け取り、家計に計上した。`,
             bubble: "計画的に使おう"
@@ -1125,6 +1393,10 @@
     totalLoanPayment,
     totalLoanRemain,
     addHappy,
-    monthsMarried
+    monthsMarried,
+    resetYearTracking,
+    buildYearResult,
+    noteYearMilestone,
+    noteYearCash
   };
 })(typeof window !== "undefined" ? window : globalThis);

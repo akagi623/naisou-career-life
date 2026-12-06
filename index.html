@@ -341,6 +341,23 @@
   }
   .hp-bar-fill { height: 100%; background: linear-gradient(90deg, #45c988, #2f9e6b); transition: width 0.3s, background 0.3s; }
 
+  .year-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .year-box {
+    background: #fff;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .year-k { font-size: 11px; font-weight: 800; color: #64748b; }
+  .year-v { font-size: 16px; font-weight: 900; color: #0f172a; margin-top: 2px; }
+  .year-v.up { color: #047857; }
+  .year-v.down { color: #be123c; }
+
   /* 資金繰り・給与インフォ（コンパクト） */
   .finance-strip {
     background: #fff3cc; border: 2px dashed #e08a00; border-radius: 10px;
@@ -1498,6 +1515,32 @@
     </div>
   </div>
 
+  <!-- 年次リザルト -->
+  <div id="modal-year" class="modal-overlay">
+    <div class="modal-card" style="padding:0;overflow:hidden;max-width:520px;">
+      <div style="background:linear-gradient(90deg,#38bdf8,#6366f1);border-bottom:4px solid #0f172a;padding:12px 16px;color:#fff;">
+        <div id="year-title" style="font-size:16px;font-weight:900;">一年の振り返り</div>
+        <div id="year-sub" style="font-size:11px;opacity:.9;margin-top:2px;"></div>
+      </div>
+      <div style="padding:16px 18px 18px;">
+        <div class="year-grid">
+          <div class="year-box"><div class="year-k">収入合計</div><div id="year-income" class="year-v up">+0万</div></div>
+          <div class="year-box"><div class="year-k">支出合計</div><div id="year-expense" class="year-v down">-0万</div></div>
+          <div class="year-box"><div class="year-k">資金の増減</div><div id="year-net" class="year-v">0万</div></div>
+          <div class="year-box"><div class="year-k">技能の伸び</div><div id="year-skill" class="year-v">0</div></div>
+          <div class="year-box"><div class="year-k">体力の変化</div><div id="year-hp" class="year-v">0</div></div>
+          <div class="year-box"><div class="year-k">幸福の変化</div><div id="year-happy" class="year-v">0</div></div>
+        </div>
+        <div id="year-bonus" style="font-size:12px;font-weight:800;color:#047857;margin:8px 0 4px;"></div>
+        <div id="year-insurance" style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:8px;"></div>
+        <div style="font-size:12px;font-weight:900;margin-bottom:4px;">今年の節目</div>
+        <ul id="year-milestones" style="margin:0 0 10px 1.1em;padding:0;font-size:12px;line-height:1.55;color:#334155;"></ul>
+        <div style="background:#f8fafc;border:2px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:#0f172a;margin-bottom:12px;" id="year-comment"></div>
+        <button type="button" class="btn btn-primary" onclick="closeYearResultModal()">来年も頑張る！</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ローン完済お祝い -->
   <div id="modal-celebrate" class="modal-overlay">
     <div class="modal-card celebrate-card" style="padding:0;overflow:hidden;text-align:center;position:relative;">
@@ -1544,10 +1587,10 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20260302e"></script>
-<script src="partner-album.js?v=20260302e"></script>
-<script src="life-system.js?v=20260302e"></script>
-<script src="game-main.js?v=20260302e"></script>
+<script src="chars-library.js?v=20260302f"></script>
+<script src="partner-album.js?v=20260302f"></script>
+<script src="life-system.js?v=20260302f"></script>
+<script src="game-main.js?v=20260302f"></script>
 
 </body>
 </html>

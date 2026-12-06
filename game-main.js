@@ -393,6 +393,9 @@ function initGameFromTemplate(tpl) {
     certs: { special: {}, cmStudy: 0, cm2: false, cm1: false },
     illnessTurns: 0,
     careGiving: false,
+    insurance: false,
+    yearSnap: null,
+    yearStats: null,
     commGrowthRate,
 
     // 基本バイタル
@@ -437,6 +440,10 @@ function initGameFromTemplate(tpl) {
     logs: ["18歳4月、内装業界へ入社！まずは養生・片付けの手元作業からスタート。"]
   };
 
+  if (typeof LifeSystem !== "undefined") {
+    LifeSystem.ensureLifeState(state);
+    LifeSystem.resetYearTracking(state, true);
+  }
   generateCards();
   switchScreen("screen-main");
   renderAll();
@@ -733,6 +740,7 @@ function playDiceMove(steps) {
     });
     if (collected > 0) {
       state.cash += collected;
+      if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearCash) LifeSystem.noteYearCash(state, collected);
       economyLines.push(`売掛入金 +${collected}万`);
     }
     // 独立の簡易売上（仕事マス到達時に上乗せされやすいよう小額ベース）
@@ -746,7 +754,12 @@ function playDiceMove(steps) {
     const empCost = state.role === "ceo" ? (state.employees * 28) : 0;
     const materialAndFixed = (state.role === "ceo" ? 12 + state.employees * 8 : 6);
     state.cash -= empCost + materialAndFixed;
-    if (empCost + materialAndFixed > 0) economyLines.push(`事業固定費 -${empCost + materialAndFixed}万`);
+    if (empCost + materialAndFixed > 0) {
+      if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearCash) {
+        LifeSystem.noteYearCash(state, -(empCost + materialAndFixed));
+      }
+      economyLines.push(`事業固定費 -${empCost + materialAndFixed}万`);
+    }
   }
 
   // 査定昇給
@@ -813,14 +826,25 @@ function continueAfterTile(yearTurned, completedLap) {
     setDiceInteractive(true);
   };
 
-  if (yearTurned || completedLap) {
-    const shuffleMsg = yearTurned
-      ? "【盤面更新】新年の現場配置が変わり、マスが入れ替わった！"
-      : "【盤面更新】現場の流れが変わり、マスが入れ替わった！";
-    runBoardFlipReshuffle(shuffleMsg, finishTurnUi);
+  const afterYearOrShuffle = () => {
+    if (yearTurned || completedLap) {
+      const shuffleMsg = yearTurned
+        ? "【盤面更新】新年の現場配置が変わり、マスが入れ替わった！"
+        : "【盤面更新】現場の流れが変わり、マスが入れ替わった！";
+      runBoardFlipReshuffle(shuffleMsg, finishTurnUi);
+      return;
+    }
+    finishTurnUi();
+  };
+
+  // 年が明けたら、昨年の振り返りリザルトを先に出す
+  if (yearTurned && typeof LifeSystem !== "undefined" && LifeSystem.buildYearResult) {
+    const result = LifeSystem.buildYearResult(state);
+    LifeSystem.resetYearTracking(state, false);
+    showYearResultModal(result, afterYearOrShuffle);
     return;
   }
-  finishTurnUi();
+  afterYearOrShuffle();
 }
 
 function headerStyleForTile(type) {
@@ -955,6 +979,52 @@ function closeCelebrateModal() {
   else if (state) { generateCards(); renderAll(); }
 }
 
+let _yearResultDone = null;
+function showYearResultModal(result, onDone) {
+  _yearResultDone = onDone;
+  state.isEventOpen = true;
+  const overlay = document.getElementById("modal-year");
+  if (!overlay || !result) {
+    if (typeof onDone === "function") onDone();
+    return;
+  }
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("year-title", `📅 ${result.yearLabel}の振り返り`);
+  set("year-sub", `${result.fromAge}歳 → ${result.toAge}歳／立場：${result.roleLabel}`);
+  set("year-income", `+${result.income}万`);
+  set("year-expense", `-${result.expense}万`);
+  set("year-net", `${result.net >= 0 ? "+" : ""}${result.net}万`);
+  set("year-bonus", result.bonus ? `賞与・ボーナス +${result.bonus}万` : "賞与・ボーナス なし");
+  set("year-skill", `${result.skillGain >= 0 ? "+" : ""}${result.skillGain}`);
+  set("year-hp", `${result.hpDelta >= 0 ? "+" : ""}${result.hpDelta}（最低 ${result.hpMin}）`);
+  set("year-happy", `${result.happyDelta >= 0 ? "+" : ""}${result.happyDelta}`);
+  set("year-comment", result.comment || "");
+  const mile = document.getElementById("year-milestones");
+  if (mile) {
+    mile.innerHTML = (result.milestones && result.milestones.length)
+      ? result.milestones.map(m => `<li>${m}</li>`).join("")
+      : "<li>大きな節目はなし</li>";
+  }
+  const ins = document.getElementById("year-insurance");
+  if (ins) ins.textContent = result.insurance ? "保険：加入中" : "保険：未加入";
+  overlay.classList.add("active");
+  renderAll();
+}
+
+function closeYearResultModal() {
+  const overlay = document.getElementById("modal-year");
+  if (overlay) overlay.classList.remove("active");
+  state.isEventOpen = false;
+  const fn = _yearResultDone;
+  _yearResultDone = null;
+  addLog(`【年次リザルト】${document.getElementById("year-title")?.textContent || "一年の振り返り"}を確認`);
+  if (typeof fn === "function") fn();
+  else if (state) { renderAll(); setDiceInteractive(true); }
+}
+
 // 現場作業経験値の加算＆ランダム抜擢ロジック
 function gainCraftExp(amount) {
   const mult = state.growthMult * (state.traits.craft >= 6 ? 1.35 : 1.0);
@@ -1011,6 +1081,7 @@ function checkCareerMilestone() {
             state.mgmt.schedule = Math.max(15, state.mgmt.schedule + 10);
             state.careerAdaptPenalty = state.mgmt.schedule >= 20 ? 1 : 3;
             addLog("【昇格】職長に就任！最初は段取りに苦戦するが、新たな視点が開けた。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "職長に昇格");
           }
         },
         {
@@ -1018,6 +1089,7 @@ function checkCareerMilestone() {
           action: () => {
             state.growthMult += 0.2;
             addLog("【選択】管理職にはならず、純粋な職人として技術を極める道を選んだ。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "職人一本で進む選択");
           }
         }
       ],
@@ -1041,6 +1113,7 @@ function checkCareerMilestone() {
             state.mgmt.cost = Math.max(15, state.mgmt.cost + 10);
             state.careerAdaptPenalty = state.mgmt.cost >= 20 ? 1 : 4;
             addLog("【転向】施工管理へ職能間移動！体力負担が減り、原価・工程管理の道へ。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "施工管理へ転向");
           }
         },
         {
@@ -1052,6 +1125,7 @@ function checkCareerMilestone() {
             state.tiles = generateTiles("solo");
             state.careerAdaptPenalty = (state.mgmt.comm >= 25 && state.mgmt.finance >= 15) ? 1 : 4;
             addLog("【独立】一人親方として開業！見えない入金サイトと営業折衝の荒波が始まる。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "一人親方として独立");
           }
         },
         {
@@ -1085,6 +1159,7 @@ function checkCareerMilestone() {
               state.tiles = generateTiles("ceo");
               state.careerAdaptPenalty = 3;
               addLog("【法人化】社長に就任！社員1名を採用。固定費と赤マスが激増する本格経営へ！");
+              if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "法人化して社長に");
             }
           },
           {
@@ -1461,10 +1536,12 @@ function renderLifeStatus() {
         </div>
       </div>`
     : `<div style="font-size:12px;color:#64748b;margin:6px 0;">まだパートナーはいません</div>`;
+  const living = state.livingCost + (state.assets.drama ? 1 : 0) + (state.careGiving ? 3 : 0) + (state.assets.dog ? 1 : 0) + (state.insurance ? 1 : 0);
   box.innerHTML = `
     <div style="font-size:13px;font-weight:900;margin-bottom:6px;">人生・暮らしステータス</div>
     <div style="font-size:12px;line-height:1.6;">
-      幸福度：<b>${state.happiness}</b> ／ 月給：<b>${state.baseSalary}万</b> ／ 生活費：<b>${state.livingCost + (state.assets.drama ? 1 : 0) + (state.careGiving ? 3 : 0) + (state.assets.dog ? 1 : 0)}万</b><br>
+      幸福度：<b>${state.happiness}</b> ／ 月給：<b>${state.baseSalary}万</b> ／ 生活費：<b>${living}万</b><br>
+      保険：<b>${state.insurance ? "加入中（月+1万／急な出費を補償）" : "未加入"}</b><br>
       住まい：${state.assets.house >= 3 ? "マイホーム" : state.assets.houseProgress ? "検討中" : "未入手"} ／
       車：${state.assets.car >= 2 ? "あり" : state.assets.carProgress ? "検討中" : "なし"} ／
       犬：${state.assets.dog ? "あり" : "なし"}<br>
