@@ -1205,16 +1205,20 @@
       <div class="sound-notice" role="note" style="margin-bottom:10px;">🔊 音量にご注意ください。BGM／効果音が流れます（端末の音量ボタンで調整）。</div>
       <div style="font-size:14px;font-weight:800;margin-bottom:6px;">まずはあなたの生い立ちを教えてください</div>
       <p style="font-size:12px;color:var(--text-sub);line-height:1.5;margin-bottom:12px;">
-        最初に性別を選び、幼少期〜高校までの10問に答えると気質が決まります。主人公の見た目は建設職人キャラ4体から性別に合わせてランダムに決まります。恋愛相手も性別に応じて変わり、結婚後は固有の「内助の功」が発動します。
+        最初に性別を選び、幼少期〜高校までの10問に答えると気質が決まります。主人公の見た目は建設職人キャラ4体から性別に合わせてランダムに決まります。
       </p>
       <button class="btn btn-primary" onclick="startDiagnosis()">生い立ち診断を始める</button>
       <button class="btn btn-outline" style="margin-top:8px;" onclick="openSaveModal('load')">セーブデータから再開する</button>
+      <p class="music-credit" style="font-size:10px;color:#94a3b8;line-height:1.45;margin:12px 0 0;font-weight:700;">
+        音楽：魔王魂（BGM / 効果音）<br>
+        <a href="https://maou.audio/" target="_blank" rel="noopener noreferrer" style="color:#64748b;">https://maou.audio/</a>
+      </p>
     </div>
 
     <div id="intro-gender-box" class="card-box" style="display:none;">
       <div style="font-size:14px;font-weight:800;margin-bottom:8px;">あなたの性別を選んでください</div>
       <p style="font-size:12px;color:var(--text-sub);margin-bottom:12px;line-height:1.5;">
-        男性／女性で主人公の見た目が変わります（恋愛相手キャラは使いません）。
+        男性／女性で主人公の見た目が変わります。
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button type="button" class="choice-btn" style="text-align:center;font-size:15px;font-weight:800;padding:16px;" onclick="selectGender('male')">👨 男性</button>
@@ -1587,10 +1591,10 @@
 <audio id="se-select" src="maou_se_system48.mp3" preload="auto"></audio>
 <div id="spark-layer" aria-hidden="true"></div>
 
-<script src="chars-library.js?v=20260302k"></script>
-<script src="partner-album.js?v=20260302k"></script>
-<script src="life-system.js?v=20260302k"></script>
-<script src="game-main.js?v=20260302k"></script>
+<script src="chars-library.js?v=20260302l"></script>
+<script src="partner-album.js?v=20260302l"></script>
+<script src="life-system.js?v=20260302l"></script>
+<script src="game-main.js?v=20260302l"></script>
 
 </body>
 </html>
