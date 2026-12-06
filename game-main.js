@@ -927,11 +927,21 @@ function openLifeTileEvent(tile, onDone) {
         });
         if (shot) showAlbumUnlockToast(shot);
       }
-      if (typeof onDone === "function") onDone();
-      else {
-        generateCards();
-        renderAll();
+      const finish = () => {
+        if (typeof onDone === "function") onDone();
+        else {
+          generateCards();
+          renderAll();
+        }
+      };
+      // 資格・施工管理の合格時はお祝いモーダル
+      if (state._pendingCelebrate) {
+        const celeb = state._pendingCelebrate;
+        state._pendingCelebrate = null;
+        showCelebrateModal(celeb.title, celeb.body, finish);
+        return;
       }
+      finish();
     };
     box.appendChild(btn);
   });
@@ -939,13 +949,18 @@ function openLifeTileEvent(tile, onDone) {
 }
 
 let _celebrateDone = null;
-function showLoanCelebrate(loan, onDone) {
+function showCelebrateModal(titleText, bodyText, onDone) {
   _celebrateDone = onDone;
+  state.isEventOpen = true;
   const title = document.getElementById("celebrate-title");
   const body = document.getElementById("celebrate-body");
   const chars = document.getElementById("celebrate-chars");
-  if (title) title.textContent = `${loan.name} 完済！`;
-  if (body) body.textContent = "長い返済を乗り越えた。紙吹雪と一緒に祝おう！";
+  const banner = document.getElementById("celebrate-banner");
+  if (title) title.textContent = titleText || "おめでとう！";
+  if (body) body.textContent = bodyText || "";
+  if (banner) {
+    banner.textContent = /完済/.test(titleText || "") ? "🎉 完済おめでとう！" : "🎉 合格おめでとう！";
+  }
   if (chars) {
     const mk = (svg) => `<div class="c-wrap">${svg}</div>`;
     let html = mk(typeof playerSvgHtml === "function" ? playerSvgHtml() : "");
@@ -967,13 +982,23 @@ function showLoanCelebrate(loan, onDone) {
       layer.appendChild(d);
     }
   }
+  document.getElementById("modal-celebrate").classList.add("active");
+  renderAll();
+}
+
+function showLoanCelebrate(loan, onDone) {
   addLog(`【完済】${loan.name}を完済した！`);
   if (typeof LifeSystem !== "undefined") LifeSystem.addHappy(state, 8);
-  document.getElementById("modal-celebrate").classList.add("active");
+  showCelebrateModal(
+    `${loan.name} 完済！`,
+    "長い返済を乗り越えた。紙吹雪と一緒に祝おう！",
+    onDone
+  );
 }
 
 function closeCelebrateModal() {
   document.getElementById("modal-celebrate").classList.remove("active");
+  if (state) state.isEventOpen = false;
   const fn = _celebrateDone;
   _celebrateDone = null;
   if (typeof fn === "function") fn();

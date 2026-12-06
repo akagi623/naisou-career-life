@@ -325,6 +325,10 @@
         state.baseSalary += edu.salary;
         addHappy(state, 3);
         state.logs.unshift(`【特別教育】${edu.name}を修了！月給+${edu.salary}万`);
+        state._pendingCelebrate = {
+          title: `${edu.name} 修了！`,
+          body: `特別教育に合格しました。おめでとう！月給が +${edu.salary}万 上がります。`
+        };
       }
     }
 
@@ -333,6 +337,10 @@
       state.baseSalary += 5;
       addHappy(state, 8);
       state.logs.unshift("【合格】2級施工管理技士を取得！月給+5万");
+      state._pendingCelebrate = {
+        title: "2級施工管理技士 合格！",
+        body: "国家資格に合格しました。おめでとう！月給が +5万 上がります。"
+      };
     }
     if (fx.takeCm1 && state.certs.cm2 && state.certs.cmStudy >= 6 && !state.certs.cm1) {
       state.certs.cm1 = true;
@@ -340,6 +348,12 @@
       addHappy(state, 12);
       state.logs.unshift("【合格】1級施工管理技士を取得！月給+8万");
       if (state.role === "cm") state.baseSalary += 3;
+      state._pendingCelebrate = {
+        title: "1級施工管理技士 合格！",
+        body: state.role === "cm"
+          ? "最難関クラスの合格、おめでとう！月給が大幅アップ（+8万、施工管理なら追加あり）します。"
+          : "最難関クラスの合格、おめでとう！月給が +8万 上がります。"
+      };
     }
 
     if (fx.setPartnerId) {
