@@ -699,7 +699,8 @@
 
     // 資格
     pool.push("edu", "edu");
-    if (state.role === "cm" || state.role === "foreman" || state.certs.cmStudy > 0) {
+    // 1級まで取得済みなら施工管理の勉強イベントは出さない
+    if (!state.certs.cm1 && (state.role === "cm" || state.role === "foreman" || state.certs.cmStudy > 0)) {
       pool.push("cm_study", "cm_study");
     }
 
@@ -1079,6 +1080,8 @@
     }
 
     if (key === "cm_study") {
+      // 1級取得後は勉強イベント自体を別イベントへ逃がす
+      if (state.certs.cm1) return buildRestEvent(state);
       const study = state.certs.cmStudy || 0;
       if (!state.certs.cm2 && study >= 3) {
         return {
