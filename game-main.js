@@ -1174,36 +1174,55 @@ function checkCareerMilestone() {
       );
       return true;
     } else if (state.role !== "ceo") {
-      showEventModal(
-        "30歳のキャリア選択：独立か、組織の柱か",
-        "30歳を迎え、体力や今後の収入を考える時期になった。どう動く？",
-        [
-          {
-            label: "【一人親方】として独立する",
-            action: () => {
-              state.role = "solo";
-              state.roleLabel = "一人親方（個人事業主）";
-              state.companyName = "独立・個人事業";
-              state.tiles = generateTiles("solo");
-              state.careerAdaptPenalty = 3;
-              addLog("【独立】30歳で一人親方として独立！腕とコミュ力で勝負する！");
-            }
-          },
-          {
-            label: "【施工管理】へ転向して長く安定して働く",
-            action: () => {
-              state.role = "cm";
-              state.roleLabel = "施工管理（現場監督）";
-              state.baseSalary = Math.max(state.baseSalary, 35);
-              state.mgmt.cost = Math.max(20, state.mgmt.cost + 10);
-              addLog("【転向】施工管理としてキャリアを築く道を選んだ。");
-            }
-          },
-          {
-            label: "今の立場のまま突き進む",
-            action: () => { addLog("【継続】今の環境でさらなる高みを目指す。"); }
+      const choices30 = [
+        {
+          label: "【一人親方】として独立する",
+          action: () => {
+            state.role = "solo";
+            state.roleLabel = "一人親方（個人事業主）";
+            state.companyName = "独立・個人事業";
+            state.tiles = generateTiles("solo");
+            state.careerAdaptPenalty = 3;
+            addLog("【独立】30歳で一人親方として独立！腕とコミュ力で勝負する！");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "一人親方として独立");
           }
-        ],
+        }
+      ];
+      // すでに施工管理なら「転向」は出さない
+      if (state.role !== "cm") {
+        choices30.push({
+          label: "【施工管理】へ転向して長く安定して働く",
+          action: () => {
+            state.role = "cm";
+            state.roleLabel = "施工管理（現場監督）";
+            state.baseSalary = Math.max(state.baseSalary, 35);
+            state.mgmt.cost = Math.max(20, state.mgmt.cost + 10);
+            addLog("【転向】施工管理としてキャリアを築く道を選んだ。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "施工管理へ転向");
+          }
+        });
+      } else {
+        choices30.push({
+          label: "施工管理として専門性を深め、後進育成に力を入れる",
+          action: () => {
+            state.baseSalary += 3;
+            state.mgmt.cost = Math.min(100, (state.mgmt.cost || 0) + 8);
+            state.mgmt.org = Math.min(100, (state.mgmt.org || 0) + 8);
+            addLog("【深化】施工管理の道をさらに極める選択をした。");
+            if (typeof LifeSystem !== "undefined" && LifeSystem.noteYearMilestone) LifeSystem.noteYearMilestone(state, "施工管理の専門性を深化");
+          }
+        });
+      }
+      choices30.push({
+        label: "今の立場のまま突き進む",
+        action: () => { addLog("【継続】今の環境でさらなる高みを目指す。"); }
+      });
+      showEventModal(
+        state.role === "cm"
+          ? "30歳のキャリア選択：独立か、監督として深めるか"
+          : "30歳のキャリア選択：独立か、組織の柱か",
+        "30歳を迎え、体力や今後の収入を考える時期になった。どう動く？",
+        choices30,
         { kind: "career" }
       );
       return true;
