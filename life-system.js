@@ -439,7 +439,8 @@
           { albumId: 28, title: "溶接作業の一日", body: "息を合わせて火花を散らす。丁寧に仕上げる？", log: "溶接を丁寧に仕上げた。", bubble: "いい火だ" },
           { albumId: 27, title: "商店街アーケードの改修", body: "通行人に気を配りながらの改修作業。", log: "アーケード改修を丁寧に終えた。", bubble: "街が少し綺麗に" },
           { albumId: 35, title: "小学校の遊具修理", body: "子どもの手が触れる場所。雑にはできない。", log: "遊具修理を丁寧に終えた。", bubble: "安全第一だ" },
-          { albumId: 12, title: "高所からの墨出し・確認", body: "タワークレーン下の高所作業。丁寧に確認する？", log: "高所の確認作業を終えた。", bubble: "景色は良いが緊張する" }
+          { albumId: 12, title: "高所からの墨出し・確認", body: "タワークレーン下の高所作業。丁寧に確認する？", log: "高所の確認作業を終えた。", bubble: "景色は良いが緊張する" },
+          { albumId: 40, title: "テレビ取材が現場に来た！", body: "地元番組が工事風景を撮りに来た。丁寧に仕上げつつ取材に応える？", log: "テレビ取材を受けながら現場を仕上げた。", bubble: "カメラが気になる…！" }
         ];
     const theme = themes[Math.floor(Math.random() * themes.length)];
     return {
@@ -653,13 +654,9 @@
       body: `季節のボーナスとして、月給（${monthly}万）の2ヶ月分が上乗せされる。`,
       visual: "💰",
       choices: [
-        choice("喜んで受け取る", `資金+${bonus}万`, {
-          cash: bonus, albumId: 9, seasonBonus: true, bonusPay: true, happiness: 7,
+        choice("受け取る", `資金+${bonus}万 / 幸福+`, {
+          cash: bonus, albumId: 9, seasonBonus: true, bonusPay: true, happiness: 5,
           log: `【${season}】+${bonus}万！`, bubble: "ボーナスだ…！"
-        }),
-        choice("将来に備えて貯金する", `資金+${bonus}万 / 幸福+`, {
-          cash: bonus, albumId: 9, seasonBonus: true, bonusPay: true, happiness: 4,
-          log: `【${season}】+${bonus}万を堅実に確保。`, bubble: "計画的に使おう"
         })
       ]
     };
@@ -710,8 +707,7 @@
     // その他
     pool.push("pet", "travel", "hobby", "drama", "care");
 
-    // 賞与：かなり低確率（プールに稀にだけ入れる）
-    if (Math.random() < 0.10) pool.push("bonus");
+    // 賞与は 6月・12月の季節賞与のみ（黄マス抽選では出さない）
 
     const key = pick(pool);
     return lifeEventByKey(state, key);
@@ -1162,34 +1158,8 @@
     }
 
     if (key === "bonus") {
-      const monthly = Math.max(1, Number(state.baseSalary) || 20);
-      const bonus = monthly * 2;
-      return {
-        kind: "payday",
-        badge: "賞与",
-        emoji: "🧧",
-        title: "賞与が支給された！",
-        body: `通常月給（${monthly}万）の2ヶ月分が、今月の給与に上乗せで入る。`,
-        visual: "💰",
-        choices: [
-          choice("ありがたく受け取る", `資金+${bonus}万（月給×2）`, {
-            cash: bonus,
-            albumId: 9,
-            bonusPay: true,
-            happiness: 6,
-            log: `【賞与】月給の2ヶ月分（+${bonus}万）が支給された！`,
-            bubble: "ボーナスだ…！"
-          }),
-          choice("将来に備えて冷静に記帳する", `資金+${bonus}万 / 幸福+`, {
-            cash: bonus,
-            albumId: 9,
-            bonusPay: true,
-            happiness: 3,
-            log: `【賞与】+${bonus}万を受け取り、家計に計上した。`,
-            bubble: "計画的に使おう"
-          })
-        ]
-      };
+      // 互換用：通常は季節賞与（6月・12月）のみ。ここへ来たら単一選択肢で処理
+      return buildSeasonBonusEvent(state);
     }
 
     if (key === "pet" && !state.assets.dog) {

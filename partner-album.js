@@ -310,7 +310,7 @@ const PARTNER_CANDIDATES = {
     id: 9,
     snapId: 'snap_09',
     title: "初めてのボーナス袋に大喜び",
-    hint: "黄マス：賞与イベント（低確率）",
+    hint: "黄マス：6月／12月の季節賞与",
     bg: 'home',
     actors: [{ charId: 'player', x: 150, y: 70, scale: 0.85, flip: false }],
     prop: 'money_bag',
@@ -682,13 +682,13 @@ const PARTNER_CANDIDATES = {
     id: 40,
     snapId: 'snap_40',
     title: "テレビ取材を受けた日",
-    hint: "緑マス（休日／休息）",
-    bg: 'cafe',
+    hint: "青マス：テレビ取材の現場",
+    bg: 'site_day',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }],
-    prop: 'bentou',
-    comment: "テレビ取材を受けた日。あの日の空気は、アルバムの中でも色褪せない。",
-    tag: '日常',
-    trigger: { kind: 'rest', needPartner: false, needMarried: false, needChild: false }
+    prop: 'signboard',
+    comment: "カメラの向こうで、普段どおりに手を動かすのが一番だった。",
+    tag: '仕事',
+    trigger: { kind: 'work', needPartner: false, needMarried: false, needChild: false }
   },
   {
     id: 41,
