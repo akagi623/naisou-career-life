@@ -1051,16 +1051,53 @@ function closeYearResultModal() {
   else if (state) { renderAll(); setDiceInteractive(true); }
 }
 
+const CRAFT_SKILL_META = {
+  temoto: { name: "手元作業（養生・糊付）", short: "手元作業" },
+  putty: { name: "パテ処理（下地調整）", short: "パテ処理" },
+  flat: { name: "平場貼り（壁直線施工）", short: "平場貼り" },
+  corner: { name: "入隅・出隅・開口部", short: "入隅・出隅" },
+  ceiling: { name: "天井貼り・柄合わせ", short: "天井貼り" },
+  multi: { name: "他工種（多能工スキル）", short: "多能工" }
+};
+
+function activeCraftSkillKey() {
+  const s = state.skills;
+  if (s.ceiling > 0) return "ceiling";
+  if (s.corner > 0) return "corner";
+  if (s.flat > 0) return "flat";
+  if (s.putty > 0) return "putty";
+  return "temoto";
+}
+
+function narrateCraftGrowth(key, before, after, gained) {
+  if (!gained || gained <= 0) return;
+  const meta = CRAFT_SKILL_META[key] || { name: key, short: key };
+  const beforeRank = getRank(before).r;
+  const afterRank = getRank(after).r;
+  let line = `【技能】${meta.name} +${gained}（${before}→${after}）`;
+  if (beforeRank !== afterRank) line += `／ランク ${beforeRank}→${afterRank}`;
+  addLog(line);
+
+  const note = beforeRank !== afterRank
+    ? `${meta.short}が上がった！（${beforeRank}→${afterRank}）`
+    : `${meta.short}の腕が上がった（+${gained}）`;
+  if (state._pendingBubble) state._pendingBubble += ` ${note}`;
+  else state._pendingBubble = note;
+}
+
 // 現場作業経験値の加算＆ランダム抜擢ロジック
 function gainCraftExp(amount) {
   const mult = state.growthMult * (state.traits.craft >= 6 ? 1.35 : 1.0);
   const val = Math.round(amount * mult);
+  if (val <= 0) return null;
+  const key = activeCraftSkillKey();
   const s = state.skills;
-  if (s.ceiling > 0) s.ceiling = Math.min(100, s.ceiling + val);
-  else if (s.corner > 0) s.corner = Math.min(100, s.corner + val);
-  else if (s.flat > 0) s.flat = Math.min(100, s.flat + val);
-  else if (s.putty > 0) s.putty = Math.min(100, s.putty + val);
-  else s.temoto = Math.min(100, s.temoto + val);
+  const before = Number(s[key]) || 0;
+  s[key] = Math.min(100, before + val);
+  const after = s[key];
+  const gained = after - before;
+  narrateCraftGrowth(key, before, after, gained);
+  return { key, before, after, gained };
 }
 
 function tryPromoteCraftSkill(bonusChance) {
@@ -1072,6 +1109,7 @@ function tryPromoteCraftSkill(bonusChance) {
   if (s.putty === 0 && s.temoto >= 25) {
     s.putty = 12;
     addLog("【抜擢！】親方に「お前、パテ打ちやってみろ」と下地処理を任された！");
+    state._pendingBubble = "新しい仕事を任された…！";
     state._pendingAlbumId = 4; // 親方から譲り受けた腰道具
   } else if (s.flat === 0 && s.putty >= 25) {
     s.flat = 12;
@@ -1081,12 +1119,15 @@ function tryPromoteCraftSkill(bonusChance) {
       state.baseSalary += 3;
     }
     addLog("【抜擢！】ついに壁の「平場貼り」を任され、一人前の職人として認められた！");
+    state._pendingBubble = "一人前として認められた…！";
   } else if (s.corner === 0 && s.flat >= 30) {
     s.corner = 12;
     addLog("【抜擢！】難しい「入隅・出隅・窓周り」の仕上げを任されるようになった！");
+    state._pendingBubble = "難しい仕上げを任された…！";
   } else if (s.ceiling === 0 && s.corner >= 30) {
     s.ceiling = 12;
     addLog("【免許皆伝！】最高難度の「天井貼り・柄合わせ」を習得した！");
+    state._pendingBubble = "天井貼りまでできるようになった…！";
   }
 }
 
