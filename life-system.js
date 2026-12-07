@@ -183,8 +183,67 @@
     };
   }
 
-  /** 青3：黄3：緑4〜5：赤0〜1 程度（サイコロ向けに休息厚め） */
-  function generateLifeTiles() {
+  /** 職人技能に応じて解放される特殊マス段階（1特訓 / 2指名 / 3匠） */
+  function craftTileTier(state) {
+    const s = (state && state.skills) || {};
+    if ((Number(s.ceiling) || 0) > 0) return 3;
+    if ((Number(s.flat) || 0) > 0) return 2;
+    if ((Number(s.putty) || 0) > 0 || (Number(s.temoto) || 0) >= 40) return 1;
+    return 0;
+  }
+
+  function craftTileUnlockLabels(tier) {
+    const labels = [];
+    if (tier >= 1) labels.push("特訓");
+    if (tier >= 2) labels.push("指名");
+    if (tier >= 3) labels.push("匠");
+    return labels;
+  }
+
+  function syncCraftTileUnlocks(state) {
+    if (!state) return 0;
+    ensureLifeState(state);
+    const tier = craftTileTier(state);
+    const prev = Number(state.craftTileTier) || 0;
+    if (tier > prev) {
+      if (prev < 1 && tier >= 1) {
+        state.logs.unshift("【技能解放】腕が認められ、盤面に『特訓』マスが混ざるようになった！");
+        noteYearMilestone(state, "特訓マス解放");
+      }
+      if (prev < 2 && tier >= 2) {
+        state.logs.unshift("【技能解放】一人前の腕で『指名』マスが出現するようになった！");
+        noteYearMilestone(state, "指名マス解放");
+      }
+      if (prev < 3 && tier >= 3) {
+        state.logs.unshift("【技能解放】免許皆伝級の腕で『匠』マスが出現するようになった！");
+        noteYearMilestone(state, "匠マス解放");
+      }
+      state.craftTileTier = tier;
+      state._pendingBubble = tier >= 3
+        ? "匠の仕事が舞い込む…！"
+        : tier >= 2
+          ? "指名が来るようになった…！"
+          : "特訓の機会が増えた…！";
+    } else {
+      state.craftTileTier = Math.max(prev, tier);
+    }
+    return state.craftTileTier;
+  }
+
+  function replaceTileSlot(bag, tile) {
+    // スタート固定マス以外から1つ入れ替え
+    const idxs = [];
+    for (let i = 1; i < bag.length; i++) {
+      if (!bag[i].craftTile) idxs.push(i);
+    }
+    if (!idxs.length) return false;
+    const i = idxs[Math.floor(Math.random() * idxs.length)];
+    bag[i] = tile;
+    return true;
+  }
+
+  /** 青3：黄3：緑4〜5：赤0〜1 程度（サイコロ向けに休息厚め）＋技能解放マス */
+  function generateLifeTiles(state) {
     const bag = [];
     for (let i = 0; i < 3; i++) bag.push({ type: "blue", label: "仕事" });
     for (let i = 0; i < 3; i++) bag.push({ type: "yellow", label: "イベント" });
@@ -199,6 +258,12 @@
         ? { type: "yellow", label: "イベント" }
         : { type: "blue", label: "仕事" });
     }
+
+    const tier = craftTileTier(state);
+    if (tier >= 1) replaceTileSlot(bag, { type: "purple", label: "特訓", craftTile: "train" });
+    if (tier >= 2) replaceTileSlot(bag, { type: "purple", label: "指名", craftTile: "named" });
+    if (tier >= 3) replaceTileSlot(bag, { type: "purple", label: "匠", craftTile: "master" });
+
     // shuffle
     for (let i = bag.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -206,6 +271,87 @@
     }
     bag[0] = { type: "blue", label: "仕事" };
     return bag.slice(0, 12);
+  }
+
+  function buildCraftSpecialEvent(state, tile) {
+    const key = (tile && tile.craftTile) || (
+      tile && tile.label === "指名" ? "named" :
+      tile && tile.label === "匠" ? "master" : "train"
+    );
+
+    if (key === "named") {
+      const themes = [
+        { albumId: 27, title: "商店街から指名が来た", body: "「前回の仕上げが良かった」と、また声がかかった。", log: "指名工事を丁寧に仕上げた。", bubble: "また呼ばれた…！" },
+        { albumId: 35, title: "学校から修理の指名", body: "子どもの安全がかかっている。腕を見込まれての依頼だ。", log: "指名の遊具修理を終えた。", bubble: "任せてよかった、と言われた" },
+        { albumId: 12, title: "高所確認の指名", body: "細かい確認作業を任された。信頼の証だ。", log: "指名の高所確認を終えた。", bubble: "信頼、積み上がってる" }
+      ];
+      const theme = themes[Math.floor(Math.random() * themes.length)];
+      return {
+        kind: "work",
+        badge: "指名",
+        emoji: "⭐",
+        title: theme.title,
+        body: theme.body + " 腕を活かしてどう進める？",
+        visual: "🛠️",
+        choices: [
+          choice("腕を見せて仕上げる", "技能+ / 評価++ / 幸福+ / 体力-", {
+            craftExp: 11, evalScore: 7, happiness: 4, hp: -10, promote: true, albumId: theme.albumId,
+            log: theme.log, bubble: theme.bubble
+          }),
+          choice("安全第一で確実に", "評価+ / 幸福+ / 体力微減（アルバムなし）", {
+            craftExp: 6, evalScore: 3, happiness: 2, hp: -5,
+            log: "指名だが無理せず確実に進めた。", bubble: "確実さが信頼だ"
+          })
+        ]
+      };
+    }
+
+    if (key === "master") {
+      const themes = [
+        { albumId: 48, title: "匠として呼ばれた大仕事", body: "街の顔になる現場。腕のある職人にだけ回ってくる仕事だ。", log: "匠の大仕事をやり遂げた。", bubble: "これが今の自分だ" },
+        { albumId: 42, title: "匠指名のオープン前夜", body: "仕上げの最終盤。ここは経験者にしか頼めない。", log: "匠としてオープンに間に合わせた。", bubble: "間に合わせた…！" },
+        { albumId: 21, title: "棟上げを任された匠仕事", body: "最上階の勝負どころ。指名の中でも特別な依頼だ。", log: "匠として棟上げを乗りきった。", bubble: "最高の景色だ" }
+      ];
+      const theme = themes[Math.floor(Math.random() * themes.length)];
+      return {
+        kind: "work",
+        badge: "匠",
+        emoji: "🏅",
+        title: theme.title,
+        body: theme.body,
+        visual: "🏗️",
+        choices: [
+          choice("匠の仕事として仕上げる", "技能++ / 評価++ / 幸福++ / ストレス↓ / 体力--", {
+            craftExp: 14, evalScore: 9, happiness: 7, stress: -8, hp: -12, promote: true, albumId: theme.albumId,
+            log: theme.log, bubble: theme.bubble
+          }),
+          choice("後進にも見せ場を残す", "幸福+ / 評価+ / 体力-（アルバムなし）", {
+            craftExp: 7, evalScore: 4, happiness: 5, stress: -4, hp: -6,
+            log: "匠仕事を分かち合い、後進にも経験を残した。", bubble: "次の世代だな"
+          })
+        ]
+      };
+    }
+
+    // train（特訓）
+    return {
+      kind: "work",
+      badge: "特訓",
+      emoji: "🥋",
+      title: "自主特訓の時間",
+      body: "現場の合間に、苦手な工程を繰り返し練習できる機会ができた。",
+      visual: "💪",
+      choices: [
+        choice("集中して腕を磨く", "技能++ / 体力は控えめで減る", {
+          craftExp: 12, hp: -6, happiness: 2, stress: -3, promote: true,
+          log: "【特訓】集中練習で技能が大きく伸びた。", bubble: "手に感覚が残る…"
+        }),
+        choice("基礎を丁寧に反復する", "技能+ / 体力ほぼ温存", {
+          craftExp: 8, hp: -3, happiness: 1, stress: -5, promote: true,
+          log: "【特訓】基礎反復で着実に腕を上げた。", bubble: "急がず、確かに"
+        })
+      ]
+    };
   }
 
   /** 毎月の自動収支 */
@@ -311,6 +457,7 @@
 
     if (typeof gainCraftExp === "function" && effect.craftExp) gainCraftExp(effect.craftExp);
     if (typeof tryPromoteCraftSkill === "function" && fx.promote) tryPromoteCraftSkill(!!fx.promoteBonus);
+    syncCraftTileUnlocks(state);
 
     if (fx.mgmt) {
       Object.keys(fx.mgmt).forEach(k => {
@@ -1324,6 +1471,7 @@
   function pickEventForTile(state, tile) {
     ensureLifeState(state);
     if (!tile) return buildWorkEvent(state);
+    if (tile.type === "purple" || tile.craftTile) return buildCraftSpecialEvent(state, tile);
     if (tile.type === "blue") return buildWorkEvent(state);
     if (tile.type === "green") return buildRestEvent(state);
     if (tile.type === "red") return buildHappenEvent(state);
@@ -1373,6 +1521,9 @@
     SPECIAL_EDU,
     ensureLifeState,
     generateLifeTiles,
+    craftTileTier,
+    craftTileUnlockLabels,
+    syncCraftTileUnlocks,
     applyMonthlyEconomy,
     applyEffect,
     pickEventForTile,

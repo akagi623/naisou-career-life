@@ -458,9 +458,9 @@ function currentTileMode() {
 }
 
 function generateTiles(mode) {
-  // 人生ゲーム寄せ：青仕事 / 黄イベント / 緑休息 / 赤ハプニング
+  // 人生ゲーム寄せ：青仕事 / 黄イベント / 緑休息 / 赤ハプニング / 橙は技能解放マス
   if (typeof LifeSystem !== "undefined" && LifeSystem.generateLifeTiles) {
-    return LifeSystem.generateLifeTiles();
+    return LifeSystem.generateLifeTiles(state);
   }
   return [
     { type: "blue", label: "仕事" }, { type: "green", label: "休日" },
@@ -853,6 +853,7 @@ function headerStyleForTile(type) {
   if (type === "yellow") return "linear-gradient(90deg,#fde047,#f59e0b)";
   if (type === "green") return "linear-gradient(90deg,#6ee7b7,#059669)";
   if (type === "red") return "linear-gradient(90deg,#fb7185,#e11d48)";
+  if (type === "purple") return "linear-gradient(90deg,#fdba74,#ea580c)";
   return "linear-gradient(90deg,#fbbf24,#f97316)";
 }
 
@@ -900,7 +901,7 @@ function openLifeTileEvent(tile, onDone) {
   box.innerHTML = "";
   const marks = ["①", "②", "③", "④"];
   const fxCtx = {
-    fromWork: ev.kind === "work" || (tile && tile.type === "blue"),
+    fromWork: ev.kind === "work" || (tile && (tile.type === "blue" || tile.type === "purple")),
     fromTrouble: ev.kind === "trouble" || ev.kind === "illness" || ev.kind === "money_trouble" || (tile && tile.type === "red")
   };
   (ev.choices || []).forEach((c, i) => {
@@ -1405,7 +1406,7 @@ const TILE_ICONS = {
   red: "⚡",
   yellow: "💛",
   green: "♨️",
-  purple: "🧡"
+  purple: "⭐"
 };
 
 function playerSvgHtml() {
@@ -1722,7 +1723,14 @@ function renderSkillBars() {
   ];
 
   const cBox = document.getElementById("status-craft-bars");
-  cBox.innerHTML = craftItems.map(item => {
+  const craftTier = (typeof LifeSystem !== "undefined" && LifeSystem.craftTileTier)
+    ? LifeSystem.craftTileTier(state) : 0;
+  const craftUnlocks = (typeof LifeSystem !== "undefined" && LifeSystem.craftTileUnlockLabels)
+    ? LifeSystem.craftTileUnlockLabels(craftTier) : [];
+  const unlockLine = craftUnlocks.length
+    ? `<div style="font-size:11px;font-weight:800;color:#9a3412;background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:8px 10px;margin-bottom:8px;line-height:1.45;">技能解放マス：${craftUnlocks.map(n => `「${n}」`).join(" / ")} が盤面に出現</div>`
+    : `<div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:8px;line-height:1.45;">技能が伸びると「特訓」「指名」「匠」マスが盤面に解放される</div>`;
+  cBox.innerHTML = unlockLine + craftItems.map(item => {
     if (item.locked) {
       return `<div class="skill-row locked-row"><span class="skill-name">${item.name}</span><span>🔒 親方の抜擢・特訓待ち</span></div>`;
     }
