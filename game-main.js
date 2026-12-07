@@ -721,24 +721,27 @@ function setPieceVisualPos(posIndex) {
   }
 }
 
-/** コマを1マスずつ進めてから完了コールバック */
-function animatePieceSteps(fromPos, steps, onDone) {
-  const total = Math.max(1, Number(steps) || 1);
+/** コマを1マスずつ進める（ラップなし。fromPos+steps は盤内想定） */
+function animatePieceSteps(fromPos, steps, onDone, guideText) {
+  const total = Math.max(0, Number(steps) || 0);
+  if (total <= 0) {
+    if (typeof onDone === "function") onDone(fromPos);
+    return;
+  }
   let current = fromPos;
   let moved = 0;
 
   const guide = document.getElementById("ui-guide");
-  if (guide) guide.textContent = `${total}マス進む…！`;
+  if (guide) guide.textContent = guideText || `${total}マス進む…！`;
 
   const stepOnce = () => {
     moved++;
-    current = (current + 1) % 12;
+    current = current + 1;
     setPieceVisualPos(current);
     if (typeof triggerPieceStep === "function") triggerPieceStep();
     if (moved >= total) {
-      // 最後の1マス分の移動アニメが落ち着いてから着地扱い
       setTimeout(() => {
-        if (typeof onDone === "function") onDone();
+        if (typeof onDone === "function") onDone(current);
       }, PIECE_STEP_MS);
       return;
     }
@@ -746,6 +749,29 @@ function animatePieceSteps(fromPos, steps, onDone) {
   };
 
   setTimeout(stepOnce, 40);
+}
+
+function finishPieceLanding(tile, afterEvent) {
+  updatePlayerPiecePos();
+  const label = (tile && tile.label) ? tile.label : "イベント";
+  const guide = document.getElementById("ui-guide");
+  const bubble = document.getElementById("ui-bubble");
+  if (guide) guide.textContent = `${label}マスに到着！`;
+  if (bubble) bubble.textContent = `${label}マスだ！`;
+
+  const here = document.querySelector("#ui-roadmap .board-tile-slot.tile-here .board-tile-face");
+  if (here) {
+    here.classList.remove("tile-land-pulse");
+    void here.offsetWidth;
+    here.classList.add("tile-land-pulse");
+  }
+
+  setTimeout(() => {
+    if (here) here.classList.remove("tile-land-pulse");
+    state.isPieceMoving = false;
+    if (typeof fitAppToViewport === "function") fitAppToViewport();
+    openLifeTileEvent(tile, afterEvent);
+  }, LAND_PAUSE_MS);
 }
 
 function playDiceMove(steps) {
@@ -759,7 +785,14 @@ function playDiceMove(steps) {
   if (typeof LifeSystem !== "undefined") LifeSystem.ensureLifeState(state);
 
   const prevPos = state.pos;
-  state.pos = (state.pos + moveSteps) % 12;
+  const boardLen = 12;
+  const crossesLap = (prevPos + moveSteps) >= boardLen;
+  // 端（最終マス）まで進んでからエリア移動し、残りを新エリアで進む
+  const firstLeg = crossesLap ? Math.max(0, (boardLen - 1) - prevPos) : moveSteps;
+  const secondLeg = crossesLap ? (moveSteps - firstLeg) : 0;
+  const finalPos = crossesLap ? (secondLeg % boardLen) : (prevPos + moveSteps);
+
+  state.pos = finalPos;
   state.monthTotal++;
   state.month++;
   let yearTurned = false;
@@ -768,7 +801,8 @@ function playDiceMove(steps) {
     state.age++;
     yearTurned = true;
   }
-  const completedLap = !yearTurned && state.pos < prevPos;
+  const completedLap = crossesLap;
+  state._didAreaSlideThisTurn = false;
 
   // 軽微な体力消費（詳細はイベント側）※サイコロ化で休息マス選択不可のため控えめに
   const ageFactor = state.age >= 45 ? 1.35 : state.age >= 35 ? 1.15 : 1.0;
@@ -828,7 +862,6 @@ function playDiceMove(steps) {
 
   addLog(`【${state.age}歳${state.month}月】サイコロ ${moveSteps} ／ ${economyLines.join(" ／ ") || "月次処理"}`);
 
-  const tile = state.tiles[state.pos];
   const afterEvent = () => {
     const showPaid = () => {
       if (paidOff && paidOff.length) {
@@ -840,38 +873,65 @@ function playDiceMove(steps) {
     showPaid();
   };
 
-  // コマ移動 → 着地を見せる間 → モーダル
+  const landOnFinal = () => {
+    const tile = state.tiles[state.pos];
+    finishPieceLanding(tile, afterEvent);
+  };
+
+  // コマ移動（周回ありなら端→エリア移動→残り）→ 着地 → モーダル
   state.isDiceRolling = false;
   state.isPieceMoving = true;
-  animatePieceSteps(prevPos, moveSteps, () => {
-    updatePlayerPiecePos();
-    const label = (tile && tile.label) ? tile.label : "イベント";
-    const guide = document.getElementById("ui-guide");
-    const bubble = document.getElementById("ui-bubble");
-    if (guide) guide.textContent = `${label}マスに到着！`;
-    if (bubble) bubble.textContent = `${label}マスだ！`;
 
-    // 到着マスを目立たせて「ここに止まった」と分かるようにする
-    const here = document.querySelector("#ui-roadmap .board-tile-slot.tile-here .board-tile-face");
-    if (here) {
-      here.classList.remove("tile-land-pulse");
-      void here.offsetWidth;
-      here.classList.add("tile-land-pulse");
+  const startSecondLeg = () => {
+    state.pos = 0;
+    setPieceVisualPos(0);
+    if (secondLeg <= 0) {
+      state.pos = finalPos;
+      landOnFinal();
+      return;
+    }
+    const guide = document.getElementById("ui-guide");
+    if (guide) guide.textContent = `新エリアで残り${secondLeg}マス…！`;
+    animatePieceSteps(0, secondLeg, () => {
+      state.pos = finalPos;
+      landOnFinal();
+    }, `新エリアで残り${secondLeg}マス…！`);
+  };
+
+  const beginMove = () => {
+    if (!crossesLap) {
+      animatePieceSteps(prevPos, firstLeg, landOnFinal, `${moveSteps}マス進む…！`);
+      return;
     }
 
-    setTimeout(() => {
-      if (here) here.classList.remove("tile-land-pulse");
-      state.isPieceMoving = false;
-      if (typeof fitAppToViewport === "function") fitAppToViewport();
-      openLifeTileEvent(tile, afterEvent);
-    }, LAND_PAUSE_MS);
-  });
+    const afterFirstLeg = () => {
+      const guide = document.getElementById("ui-guide");
+      const bubble = document.getElementById("ui-bubble");
+      if (guide) guide.textContent = "エリアの端だ…次の現場へ！";
+      if (bubble) bubble.textContent = "画面の向こうへ続く…！";
+      state._didAreaSlideThisTurn = true;
+      // スライド中は新エリアの入口（0）として描画する
+      state.pos = 0;
+      runBoardFlipReshuffle("【エリア移動】端まで進み、次の現場エリアへスライドした！", () => {
+        startSecondLeg();
+      });
+    };
+
+    if (firstLeg > 0) {
+      animatePieceSteps(prevPos, firstLeg, afterFirstLeg, `端まで${firstLeg}マス…！`);
+    } else {
+      afterFirstLeg();
+    }
+  };
+
+  beginMove();
 }
 
 function continueAfterTile(yearTurned, completedLap) {
   if (checkGameOver()) return;
 
   const finishTurnUi = () => {
+    state._didAreaSlideThisTurn = false;
     if (typeof PartnerAlbum !== "undefined") {
       const passive = PartnerAlbum.applyTurnEndPassives(state);
       if (passive && passive.gained > 0) {
@@ -884,11 +944,10 @@ function continueAfterTile(yearTurned, completedLap) {
   };
 
   const afterYearOrShuffle = () => {
-    if (yearTurned || completedLap) {
-      const shuffleMsg = yearTurned
-        ? "【盤面更新】新年の現場配置が変わり、マスが入れ替わった！"
-        : "【盤面更新】現場の流れが変わり、マスが入れ替わった！";
-      runBoardFlipReshuffle(shuffleMsg, finishTurnUi);
+    // エリア転換は「盤の端を超える移動中」だけ。新年では画面転換しない。
+    const alreadySlid = !!state._didAreaSlideThisTurn;
+    if (completedLap && !alreadySlid) {
+      runBoardFlipReshuffle("【エリア移動】次の現場エリアへスライドした！", finishTurnUi);
       return;
     }
     finishTurnUi();

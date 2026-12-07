@@ -694,13 +694,13 @@ const PARTNER_CANDIDATES = {
     id: 41,
     snapId: 'snap_41',
     title: "愛妻弁当でフルパワー",
-    hint: "緑マス（休日／休息・パートナーあり）",
+    hint: "緑マス（休日／休息・既婚）",
     bg: 'home',
     actors: [{ charId: 'player', x: 100, y: 70, scale: 0.80, flip: false }, { charId: 'partner', x: 230, y: 65, scale: 0.82, flip: true }],
     prop: 'bentou',
     comment: "愛妻弁当でフルパワー。あの日の空気は、アルバムの中でも色褪せない。",
     tag: '日常',
-    trigger: { kind: 'rest', needPartner: true, needMarried: false, needChild: false }
+    trigger: { kind: 'rest', needPartner: true, needMarried: true, needChild: false }
   },
   {
     id: 42,
