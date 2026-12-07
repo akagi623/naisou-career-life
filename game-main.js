@@ -478,10 +478,45 @@ function reshuffleBoard(logText) {
   if (logText) addLog(logText);
 }
 
-/** マスをカードのように裏返してから新しい配置を出す */
+const AREA_THEMES = [
+  { id: "morning", name: "朝の住宅地現場" },
+  { id: "noon", name: "昼の市街地現場" },
+  { id: "sunset", name: "夕方の再開発現場" },
+  { id: "dusk", name: "夕暮れの郊外現場" }
+];
+
+function applyAreaTheme() {
+  const screen = document.getElementById("screen-main");
+  if (!state) return AREA_THEMES[0];
+  const idx = ((Number(state.areaTheme) || 0) % AREA_THEMES.length + AREA_THEMES.length) % AREA_THEMES.length;
+  state.areaTheme = idx;
+  const theme = AREA_THEMES[idx];
+  if (screen) screen.setAttribute("data-area", theme.id);
+  return theme;
+}
+
+function advanceAreaTheme() {
+  if (!state) return AREA_THEMES[0];
+  state.areaTheme = ((Number(state.areaTheme) || 0) + 1) % AREA_THEMES.length;
+  return applyAreaTheme();
+}
+
+function getAreaSlideMovers() {
+  return [
+    ...document.querySelectorAll(".play-sky"),
+    document.querySelector(".play-board")
+  ].filter(Boolean);
+}
+
+function clearAreaSlideClasses(el) {
+  el.classList.remove("area-slide-out", "area-slide-prep", "area-slide-in");
+}
+
+/** ゼルダ風：画面ごと横スライドして次エリアへ。景色とマス配置が入れ替わる */
 function runBoardFlipReshuffle(logText, done) {
   if (!state || state.isBoardFlipping) {
     reshuffleBoard(logText);
+    advanceAreaTheme();
     if (typeof done === "function") done();
     return;
   }
@@ -489,26 +524,47 @@ function runBoardFlipReshuffle(logText, done) {
 
   const guide = document.getElementById("ui-guide");
   const bubble = document.getElementById("ui-bubble");
-  if (guide) guide.textContent = "マスが入れ替わる…！";
-  if (bubble) bubble.textContent = "現場の配置がガラッと変わった！";
+  const banner = document.getElementById("area-banner");
+  if (guide) guide.textContent = "次の現場エリアへ移動中…";
+  if (bubble) bubble.textContent = "地図が横にスライドしていく…！";
+  if (banner) {
+    banner.textContent = "▶ 次のエリアへ";
+    banner.classList.add("show");
+  }
 
-  const faces = Array.from(document.querySelectorAll("#ui-roadmap .board-tile-face"));
-  faces.forEach((el, i) => {
-    el.style.setProperty("--flip-delay", `${i * 48}ms`);
-    el.classList.add("tile-flip-out");
-    // 裏向きの一瞬だけ裏柄に見せる
-    setTimeout(() => el.classList.add("tile-back-flash"), 160 + i * 48);
-  });
+  const movers = getAreaSlideMovers();
+  movers.forEach(clearAreaSlideClasses);
+  // reflow してからアウト開始
+  void document.body.offsetWidth;
+  movers.forEach(el => el.classList.add("area-slide-out"));
 
-  const outMs = 340 + Math.max(0, faces.length - 1) * 48;
+  const outMs = 560;
   setTimeout(() => {
     reshuffleBoard(logText);
-    state.boardFlipIn = true;
+    const theme = advanceAreaTheme();
+    state.boardFlipIn = false;
     renderBoardTrack();
-    const inMs = 420 + Math.max(0, (state.tiles.length - 1) * 48);
+    if (banner) banner.textContent = theme.name;
+
+    movers.forEach(el => {
+      el.classList.remove("area-slide-out");
+      el.classList.add("area-slide-prep");
+    });
+    void document.body.offsetWidth;
+    movers.forEach(el => {
+      el.classList.remove("area-slide-prep");
+      el.classList.add("area-slide-in");
+    });
+
+    const inMs = 560;
     setTimeout(() => {
+      movers.forEach(clearAreaSlideClasses);
       state.isBoardFlipping = false;
+      if (banner) {
+        banner.classList.remove("show");
+      }
       if (guide) guide.textContent = "サイコロを振って出た目の分だけ進もう！";
+      if (bubble) bubble.textContent = `${theme.name}に到着！`;
       if (typeof done === "function") done();
     }, inMs);
   }, outMs);
@@ -1480,6 +1536,7 @@ function updatePlayerPiecePos() {
 }
 
 function renderAll() {
+  applyAreaTheme();
   document.getElementById("ui-role").textContent = state.roleLabel;
   document.getElementById("ui-age").textContent = `${state.age}歳 ${state.month}月`;
   document.getElementById("ui-company").textContent = state.companyName;
